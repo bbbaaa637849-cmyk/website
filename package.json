@@ -1,0 +1,14 @@
+{
+  "name": "dip-master-hub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DIP exam predictor site: static pages + /api/chat AI backend",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

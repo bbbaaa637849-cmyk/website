@@ -1,0 +1,17 @@
+# Secrets: set these as Railway variables instead
+.env
+.env.*
+node_modules/
+.vercel/
+*.log
+scratch/
+.system_generated/
+
+# Local backups (not part of the site)
+_backup*/
+
+# Source material: not used by the site, kept local only
+Digital Image Processing_HD (1).pdf
+DIP Quiz 1 - Model (1) Solved.pdf
+السنين الماضيه/
+!.env.example

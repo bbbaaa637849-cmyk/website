@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>04 - امتحانات السنين السابقة وخفايا الأسئلة (Past Exams & Tricks Mastery)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.55; color: #0f172a; background: #fff; direction: rtl; }
+    .header { text-align: center; border-bottom: 3px solid #8b5cf6; padding-bottom: 12px; margin-bottom: 20px; }
+    .header h1 { margin: 0; color: #6d28d9; font-size: 22px; }
+    .header p { margin: 4px 0 0; color: #475569; font-size: 13px; font-weight: bold; }
+    .badge { display: inline-block; background: #ede9fe; color: #6d28d9; padding: 4px 10px; border-radius: 6px; font-weight: bold; font-size: 12px; border: 1px solid #ddd6fe; margin-top: 6px; }
+    h2 { color: #6d28d9; border-right: 5px solid #8b5cf6; padding-right: 10px; margin-top: 22px; margin-bottom: 10px; font-size: 16px; background: #f5f3ff; padding-top: 5px; padding-bottom: 5px; }
+    .exam-q { border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; margin: 10px 0; background: #fff; }
+    .q-title { font-weight: bold; color: #1e293b; font-size: 13px; margin-bottom: 6px; }
+    .q-en { direction: ltr; text-align: left; font-family: 'Consolas', monospace; font-size: 12px; color: #334155; background: #f8fafc; padding: 6px; border-radius: 4px; margin-bottom: 6px; border-left: 3px solid #8b5cf6; }
+    .q-opts { margin: 6px 0; padding-right: 18px; font-size: 12px; }
+    .ans-box { background: #f0fdf4; border: 1px solid #86efac; border-radius: 4px; padding: 8px; margin-top: 6px; font-size: 12px; color: #166534; }
+    .trick-tag { display: inline-block; background: #fee2e2; color: #b91c1c; font-size: 11px; font-weight: bold; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
+    .katex { direction: ltr !important; unicode-bidi: isolate; }
+    .ltr-span { direction: ltr !important; unicode-bidi: isolate; display: inline-block; font-weight: 600; font-family: monospace; }
+    .page-break { page-break-after: always; }
+    .footer { text-align: center; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 8px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>🎯 بنك امتحانات السنين السابقة وخفايا الأسئلة (Past Exams & Tricks Mastery)</h1>
+    <p>تجميع وتحليل أسئلة امتحانات الميدتيرم والفاينل السابقة مع كشف التريكات والخدع الامتحانية</p>
+    <span class="badge">مستخرج من ملف بنك الأسئلة وأوراق الامتحانات الفعلية</span>
+  </div>
+
+  <h2>⚠️ خفايا وتريكات الامتحان الأكثر تكراراً (Exam Traps)</h2>
+  
+  <div class="exam-q" style="background: #fffbeb; border-color: #fde68a;">
+    <div class="q-title"><span class="trick-tag">خدعة 1</span> الفرق الحاسم بين أخذ العينات والتكميم (Sampling vs Quantization)</div>
+    <p style="font-size: 12px;"><strong>السؤال:</strong> Digitizing the coordinate values is called _____ and digitizing amplitude values is called _____.</p>
+    <p style="font-size: 12px;"><strong>الخدعة:</strong> غالباً ما يتم تبديل الكلمتين في الاختيارات لتضليل الطالب المتسرع!</p>
+    <div class="ans-box">
+      <strong>الإجابة الصحيحة:</strong> Coordinate digitization = <strong>Sampling</strong> | Amplitude/Intensity digitization = <strong>Quantization</strong>.
+    </div>
+  </div>
+
+  <div class="exam-q" style="background: #fffbeb; border-color: #fde68a;">
+    <div class="q-title"><span class="trick-tag">خدعة 2</span> متى تتطابق عمليتا الالتفاف والارتباط (Convolution vs Correlation)؟</div>
+    <p style="font-size: 12px;"><strong>السؤال:</strong> When does spatial convolution yield the exact same numerical result as spatial correlation?</p>
+    <p style="font-size: 12px;"><strong>الخدعة:</strong> يعتقد البعض أنها لا تتطابق أبداً بسبب دوران الفلتر بمقدار 180 درجة في الالتفاف.</p>
+    <div class="ans-box">
+      <strong>الإجابة الصحيحة:</strong> تتطابقان تماماً إذا وفقط إذا كان قناع الفلتر (Mask / Kernel) <strong>متماثلاً دورانياً حول مركزه (Symmetric filter mask)</strong>، مثل فلتر المتوسط Box Filter ومؤثر لابلابسيان القياسي.
+    </div>
+  </div>
+
+  <div class="exam-q" style="background: #fffbeb; border-color: #fde68a;">
+    <div class="q-title"><span class="trick-tag">خدعة 3</span> قيمة جاما في تحويل قانون القوة (Power-Law Transformation)</div>
+    <p style="font-size: 12px;"><strong>السؤال:</strong> In power-law transformation \(s = c \cdot r^\gamma\), what happens when \(\gamma < 1\) and when \(\gamma > 1\)?</p>
+    <div class="ans-box">
+      <strong>الإجابة الصحيحة:</strong>
+      <br>- عندما تكون <span class="ltr-span">&gamma; &lt; 1</span>: تمديد المستويات الداكنة وتفتيح الصورة (Brightens dark images).
+      <br>- عندما تكون <span class="ltr-span">&gamma; &gt; 1</span>: ضغط المستويات الداكنة وتغميق الصورة وزيادة التباين الساطع (Darkens bright images).
+      <br>- عندما تكون <span class="ltr-span">&gamma; = 1</span>: تحويل خطي متطابق (Identity transformation).
+    </div>
+  </div>
+
+  <div class="exam-q" style="background: #fffbeb; border-color: #fde68a;">
+    <div class="q-title"><span class="trick-tag">خدعة 4</span> أفضل فلتر لإزالة ضوضاء الملح والفلفل (Impulse Noise)</div>
+    <p style="font-size: 12px;"><strong>السؤال:</strong> Which spatial filter is most effective at eliminating salt-and-pepper noise while preserving edge sharpness?</p>
+    <div class="ans-box">
+      <strong>الإجابة الصحيحة:</strong> <strong>فلتر الوسيط (Median Filter)</strong> لأنه فلتر إحصائي غير خطي (Non-linear order-statistic filter) لا يتأثر بالقيم الشاذة المتطرفة كالمتوسط.
+    </div>
+  </div>
+
+  <div class="page-break"></div>
+
+  <h2>📝 نماذج الأسئلة المتكررة من امتحانات السنين السابقة</h2>
+
+  <div class="exam-q">
+    <div class="q-title">سؤال 1 (الفصل الأول - مستويات المعالجة):</div>
+    <div class="q-en">Q: A process whose inputs are images and its outputs are attributes extracted from those images (such as edges, surfaces, and regions) is classified as:</div>
+    <ul class="q-opts">
+      <li>A) Low-level process</li>
+      <li><strong>B) Mid-level process (الإجابة الصحيحة)</strong></li>
+      <li>C) High-level process</li>
+      <li>D) Image acquisition process</li>
+    </ul>
+    <div class="ans-box"><strong>التوضيح الأكاديمي:</strong> حسب كتاب Gonzalez & Woods صفحة 7، العمليات منخفضة المستوى تأخذ صوراً وتنتج صوراً، والوسيطة تأخذ صوراً وتنتج سمات ومعالم، والعليا تتخذ قرارات إدراكية.</div>
+  </div>
+
+  <div class="exam-q">
+    <div class="q-title">سؤال 2 (الفصل الأول - النطاق الطيفي):</div>
+    <div class="q-en">Q: Positron Emission Tomography (PET) imaging belongs to which electromagnetic spectral band?</div>
+    <ul class="q-opts">
+      <li><strong>A) Gamma-ray band (الإجابة الصحيحة)</strong></li>
+      <li>B) X-ray band</li>
+      <li>C) Ultraviolet band</li>
+      <li>D) Microwave band</li>
+    </ul>
+    <div class="ans-box"><strong>التوضيح الأكاديمي:</strong> فحص البوزيترون (PET) يعتمد على حقن مادة مشعة تُطلق بوزيترونات تلتقي بالإلكترونات وتنتج فوتوني جاما في اتجاهين متضادين (الكتاب ص 10).</div>
+  </div>
+
+  <div class="exam-q">
+    <div class="q-title">سؤال 3 (الفصل الثاني - إدراك العين):</div>
+    <div class="q-en">Q: Human cones in the retina are primarily responsible for:</div>
+    <ul class="q-opts">
+      <li>A) Night vision and low-light detection</li>
+      <li><strong>B) Photopic (daylight) vision and color perception (الإجابة الصحيحة)</strong></li>
+      <li>C) Peripheral vision without fine details</li>
+      <li>D) Scotopic black-and-white perception</li>
+    </ul>
+    <div class="ans-box"><strong>التوضيح الأكاديمي:</strong> المخاريط (Cones) تتركز في النقرة المركزية وتعمل في الإضاءة النهارية الساطعة ولها حساسية ثلاثية للألوان (Photopic vision).</div>
+  </div>
+
+  <div class="exam-q">
+    <div class="q-title">سؤال 4 (الفصل الثاني - علاقات المسافات):</div>
+    <div class="q-en">Q: For two pixels p(x,y) and q(s,t), the City Block (Manhattan) distance D4 is defined as:</div>
+    <ul class="q-opts">
+      <li>A) \(\max(|x - s|, |y - t|)\)</li>
+      <li><strong>B) \(|x - s| + |y - t|\) (الإجابة الصحيحة)</strong></li>
+      <li>C) \(\sqrt{(x - s)^2 + (y - t)^2}\)</li>
+      <li>D) \(|x - s| \times |y - t|\)</li>
+    </ul>
+    <div class="ans-box"><strong>التوضيح الأكاديمي:</strong> مسافة المدينة D4 هي مجموع الفروق المطلقة في الإحداثيات الأفقية والعمودية وتساوي عدد الخطوات بالمسار الرباعي 4-path.</div>
+  </div>
+
+  <div class="exam-q">
+    <div class="q-title">سؤال 5 (الفصل الثالث - التحويل اللوغاريتمي):</div>
+    <div class="q-en">Q: The main purpose of applying a logarithmic transformation \(s = c \log(1 + r)\) to a digital image is:</div>
+    <ul class="q-opts">
+      <li>A) To convert the image into a binary format</li>
+      <li><strong>B) To compress the dynamic range of images with large intensity variations (الإجابة الصحيحة)</strong></li>
+      <li>C) To sharpen fine lines and boundaries</li>
+      <li>D) To invert the grayscale values</li>
+    </ul>
+    <div class="ans-box"><strong>التوضيح الأكاديمي:</strong> تستخدم الدالة اللوغاريتمية لعرض أطياف فورييه ذات المدى الديناميكي الهائل بضغط القيم العالية وتفتيح القيم الداكنة الخافتة (الكتاب ص 50).</div>
+  </div>
+
+  <div class="exam-q">
+    <div class="q-title">سؤال 6 (الفصل الثالث - مؤثر لابلابسيان):</div>
+    <div class="q-en">Q: The Laplacian operator is an isotropic derivative filter classified as a:</div>
+    <ul class="q-opts">
+      <li>A) First-order spatial derivative</li>
+      <li><strong>B) Second-order spatial derivative (الإجابة الصحيحة)</strong></li>
+      <li>C) Non-linear order-statistic filter</li>
+      <li>D) Lowpass smoothing operator</li>
+    </ul>
+    <div class="ans-box"><strong>التوضيح الأكاديمي:</strong> اللابلاسيان هو مؤثر مشتقة ثانية متماثل دورانياً (Isotropic) يعتمد على \(\nabla^2 f = \frac{\partial^2 f}{\partial x^2} + \frac{\partial^2 f}{\partial y^2}\).</div>
+  </div>
+
+  <div class="footer">
+    DIP Master Hub | بنك امتحانات السنين السابقة وخفايا الأسئلة | إعداد وتنسيق كامل للطباعة
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      if (window.renderMathInElement) {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "\\[", right: "\\]", display: true },
+            { left: "\\(", right: "\\)", display: false },
+            { left: "$", right: "$", display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    });
+  </script>
+
+</body>
+</html>

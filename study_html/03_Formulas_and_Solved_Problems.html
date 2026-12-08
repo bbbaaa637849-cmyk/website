@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>03 - بنك القوانين والمسائل المحلولة بالخطوات (Formulas & Solved Problems Bank)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.55; color: #0f172a; background: #fff; direction: rtl; }
+    .header { text-align: center; border-bottom: 3px solid #10b981; padding-bottom: 12px; margin-bottom: 20px; }
+    .header h1 { margin: 0; color: #047857; font-size: 22px; }
+    .header p { margin: 4px 0 0; color: #475569; font-size: 13px; font-weight: bold; }
+    .badge { display: inline-block; background: #d1fae5; color: #065f46; padding: 4px 10px; border-radius: 6px; font-weight: bold; font-size: 12px; border: 1px solid #a7f3d0; margin-top: 6px; }
+    h2 { color: #065f46; border-right: 5px solid #10b981; padding-right: 10px; margin-top: 22px; margin-bottom: 10px; font-size: 16px; background: #f0fdf4; padding-top: 5px; padding-bottom: 5px; }
+    h3 { color: #0f766e; font-size: 13.5px; margin-top: 14px; margin-bottom: 6px; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 11.5px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: right; }
+    th { background: #f1f5f9; color: #0f172a; font-weight: bold; }
+    .matrix-box { display: inline-block; border: 2px solid #0f766e; border-radius: 4px; padding: 6px 10px; font-family: monospace; font-size: 13px; text-align: center; background: #f8fafc; margin: 4px 0; direction: ltr; }
+    .problem-box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; margin: 12px 0; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .problem-header { font-weight: bold; color: #1e3a8a; font-size: 13px; margin-bottom: 6px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 4px; }
+    .solution-step { margin-top: 6px; font-size: 12px; }
+    .step-num { font-weight: bold; color: #059669; }
+    .formula-block { direction: ltr; text-align: center; font-weight: bold; color: #047857; background: #ecfdf5; padding: 8px; border-radius: 4px; border: 1px dashed #6ee7b7; margin: 8px 0; font-family: monospace; font-size: 12.5px; }
+    .katex { direction: ltr !important; unicode-bidi: isolate; }
+    .ltr-span { direction: ltr !important; unicode-bidi: isolate; display: inline-block; font-weight: 600; font-family: monospace; }
+    .page-break { page-break-after: always; }
+    .footer { text-align: center; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 8px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>🧮 بنك القوانين والمسائل المحلولة بالخطوات (Formulas & Solved Problems Bank)</h1>
+    <p>حلول نموذجية تفصيلية خطوة بخطوة للمسائل الحسابية في الفصول 1 و 2 و 3</p>
+    <span class="badge">مسائل الهيستوجرام، التخزين، المسافات، الفلاتر المكانية، ومؤثرات المشتقات</span>
+  </div>
+
+  <h2>📐 الباب الأول: قوانين ومسائل الفصل الثاني (Fundamentals)</h2>
+
+  <div class="problem-box">
+    <div class="problem-header">مسألة 1: حساب حجم تخزين الصورة وعدد البتات (Memory Storage Calculation)</div>
+    <p><strong>نص المسألة:</strong> صورة ملونة بحجم \(1024 \times 1024\) بكسل، وكل بكسل يتم تمثيله بـ 24-bit (نظام RGB حقيقي). ما هو حجم تخزين الصورة بالبتات؟ ثم احسب حجمها بالبايت والميغابايت (MB)؟</p>
+    <div class="solution-step">
+      <div class="formula-block">$$b = M \times N \times k \quad \text{(bits)}$$</div>
+      <p><span class="step-num">الخطوة 1: حساب الحجم بالبت (Bits):</span>
+      <br>\(b = 1024 \times 1024 \times 24 = 25,165,824 \text{ bits}\).</p>
+      <p><span class="step-num">الخطوة 2: التحويل إلى بايت (Bytes):</span>
+      <br>\(\text{Bytes} = \frac{25,165,824}{8} = 3,145,728 \text{ Bytes}\).</p>
+      <p><span class="step-num">الخطوة 3: التحويل إلى ميغابايت (MB):</span>
+      <br>بالنظام الثنائي: \(\text{MB} = \frac{3,145,728}{1024 \times 1024} = 3.0 \text{ MB}\).</p>
+    </div>
+  </div>
+
+  <div class="problem-box">
+    <div class="problem-header">مسألة 2: حساب المسافات الإقليدية، مسافة مانهاتن \(D_4\)، ومسافة الشطرنج \(D_8\)</div>
+    <p><strong>نص المسألة:</strong> لدينا البكسل \(p\) عند الإحداثي \((2, 3)\) والبكسل \(q\) عند الإحداثي \((7, 15)\). احسب المسافات الثلاث بينهما: \(D_E\), \(D_4\), \(D_8\).</p>
+    <div class="solution-step">
+      <p><span class="step-num">1. المسافة الإقليدية (Euclidean Distance \(D_E\)):</span></p>
+      <div class="formula-block">$$D_E(p, q) = \sqrt{(x - s)^2 + (y - t)^2} = \sqrt{(2 - 7)^2 + (3 - 15)^2} = \sqrt{(-5)^2 + (-12)^2} = \sqrt{25 + 144} = \sqrt{169} = 13.0$$</div>
+      <p><span class="step-num">2. مسافة المدينة أو مانهاتن (City Block / Manhattan Distance \(D_4\)):</span></p>
+      <div class="formula-block">$$D_4(p, q) = |x - s| + |y - t| = |2 - 7| + |3 - 15| = 5 + 12 = 17$$</div>
+      <p><span class="step-num">3. مسافة رقعة الشطرنج (Chessboard Distance \(D_8\)):</span></p>
+      <div class="formula-block">$$D_8(p, q) = \max(|x - s|, |y - t|) = \max(|2 - 7|, |3 - 15|) = \max(5, 12) = 12$$</div>
+      <p><strong>ملاحظة هامة للميدتيرم:</strong> دائماً يتحقق الشرط التالي في الشبكة الرقمية: <span class="ltr-span">D_4 &ge; D_E &ge; D_8</span>.</p>
+    </div>
+  </div>
+
+  <div class="problem-box">
+    <div class="problem-header">مسألة 3: تحديد نوع التوصيل والمسار المختلط (m-Connectivity / Mixed Adjacency)</div>
+    <p><strong>نص المسألة:</strong> في مصفوفة بكسلات ثنائية بقيم \(V = \{1\}\)، لماذا نفضل استخدام \(m\)-connectivity بدلاً من \(8\)-connectivity؟</p>
+    <div class="solution-step">
+      <p><span class="step-num">الشرح والحل:</span> لأن \(8\)-connectivity تسمح بوجود مسارات متعددة ومتداخلة ومتناقضة (Ambiguity) بين البكسلات، مما يسبب التباساً في تحديد حدود الأجسام. التوصيل المختلط \(m\)-connectivity يمنع هذا التعدد بشرط إضافي: إذا كان البكسلان متجاورين قطرياً \(q \in N_D(p)\)، لا يُسمح لهما بالاتصال إذا كان هناك بكسل مشترك بين جيرانهما الأربعة يحمل قيمة من \(V\).</p>
+    </div>
+  </div>
+
+  <div class="page-break"></div>
+
+  <h2>📊 الباب الثاني: مسألة مساواة مدرج التكرار (Histogram Equalization)</h2>
+
+  <div class="problem-box">
+    <div class="problem-header">مسألة 4: مسألة امتحان نموذجية بالأرقام والجدول لمساواة الهيستوجرام</div>
+    <p><strong>نص المسألة:</strong> صورة بحجم \(64 \times 64 = 4096\) بكسل، تحتوي على 8 مستويات رمادية (\(L = 8\)، من \(r_0\) إلى \(r_7\)). التوزيع التكراري معطى في الجدول أدناه. قم بتطبيق خوارزمية Histogram Equalization واوجد قيم الشدة الجديدة \(s_k\).</p>
+    <table>
+      <tr>
+        <th>\(r_k\)</th>
+        <th>\(n_k\) (عدد البكسلات)</th>
+        <th>\(p_r(r_k) = n_k / 4096\)</th>
+        <th>\(CDF = \sum p_r\)</th>
+        <th>\((L-1) \cdot CDF\)</th>
+        <th>\(s_k = \text{round}\)</th>
+      </tr>
+      <tr><td>\(r_0 = 0\)</td><td>790</td><td>0.193</td><td>0.193</td><td>\(7 \times 0.193 = 1.35\)</td><td><strong>1</strong></td></tr>
+      <tr><td>\(r_1 = 1\)</td><td>1023</td><td>0.250</td><td>0.443</td><td>\(7 \times 0.443 = 3.10\)</td><td><strong>3</strong></td></tr>
+      <tr><td>\(r_2 = 2\)</td><td>850</td><td>0.208</td><td>0.651</td><td>\(7 \times 0.651 = 4.56\)</td><td><strong>5</strong></td></tr>
+      <tr><td>\(r_3 = 3\)</td><td>656</td><td>0.160</td><td>0.811</td><td>\(7 \times 0.811 = 5.68\)</td><td><strong>6</strong></td></tr>
+      <tr><td>\(r_4 = 4\)</td><td>329</td><td>0.080</td><td>0.891</td><td>\(7 \times 0.891 = 6.24\)</td><td><strong>6</strong></td></tr>
+      <tr><td>\(r_5 = 5\)</td><td>245</td><td>0.060</td><td>0.951</td><td>\(7 \times 0.951 = 6.66\)</td><td><strong>7</strong></td></tr>
+      <tr><td>\(r_6 = 6\)</td><td>122</td><td>0.030</td><td>0.981</td><td>\(7 \times 0.981 = 6.87\)</td><td><strong>7</strong></td></tr>
+      <tr><td>\(r_7 = 7\)</td><td>81</td><td>0.020</td><td>1.000</td><td>\(7 \times 1.000 = 7.00\)</td><td><strong>7</strong></td></tr>
+    </table>
+    <div class="solution-step">
+      <p><span class="step-num">خريطة التحويل النهائية (Mapping Result):</span></p>
+      <ul>
+        <li>المستوى 0 يتحول إلى المستوى <strong>1</strong> (عدد بكسلاته 790).</li>
+        <li>المستوى 1 يتحول إلى المستوى <strong>3</strong> (عدد بكسلاته 1023).</li>
+        <li>المستوى 2 يتحول إلى المستوى <strong>5</strong> (عدد بكسلاته 850).</li>
+        <li>المستويان 3 و 4 يندمجان ويتحولان إلى المستوى <strong>6</strong> (مجموع بكسلاتهما = <span class="ltr-span">656 + 329 = 985</span>).</li>
+        <li>المستويات 5 و 6 و 7 تندمج وتتحول إلى المستوى <strong>7</strong> (مجموع بكسلاتها = <span class="ltr-span">245 + 122 + 81 = 448</span>).</li>
+      </ul>
+      <p><strong>النتيجة البصرية:</strong> تم توزيع البكسلات على كامل النطاق الرمادي <span class="ltr-span">[0, 7]</span> مما أدى إلى تعظيم التباين (Contrast Enhancement).</p>
+    </div>
+  </div>
+
+  <div class="page-break"></div>
+
+  <h2>🔲 الباب الثالث: مسابقات الفلاتر المكانية ومصفوفات المشتقات</h2>
+
+  <div class="problem-box">
+    <div class="problem-header">مسألة 5: تطبيق فلتر المتوسط، والوسيط، والقيمة العظمى على رقعة \(3 \times 3\)</div>
+    <p><strong>نص المسألة:</strong> لدينا رقعة بكسلات بحجم \(3 \times 3\) كالتالي:</p>
+    <div style="text-align: center;">
+      <div class="matrix-box">
+        10 &nbsp; 12 &nbsp; 15<br>
+        14 &nbsp; <strong style="color:red;">85</strong> &nbsp; 18<br>
+        11 &nbsp; 13 &nbsp; 16
+      </div>
+    </div>
+    <p>لاحظ أن البكسل المركزي قيمته 85 (ضوضاء ملح Salt noise). احسب القيمة الجديدة للبكسل المركزي عند تطبيق:</p>
+    <div class="solution-step">
+      <p><span class="step-num">1. فلتر المتوسط (Average / Box Filter):</span></p>
+      <div class="formula-block">$$\text{Mean} = \frac{10 + 12 + 15 + 14 + 85 + 18 + 11 + 13 + 16}{9} = \frac{194}{9} \approx 21.56 \implies 22$$</div>
+      <p><em>التعليق:</em> فلتر المتوسط تأثر بشدة بالضوضاء وأفسد قيم البكسلات المجاورة برفعها من 13 إلى 22.</p>
+
+      <p><span class="step-num">2. فلتر الوسيط (Median Filter):</span>
+      <br>نقوم بترتيب الأرقام التسعة تصاعدياً:
+      <br><span class="ltr-span">[10, 11, 12, 13, <strong>14</strong>, 15, 16, 18, 85]</span>
+      <br>القيمة الوسطى (العنصر الخامس 50th percentile) هي: <strong>14</strong>.
+      <br><em>التعليق:</em> <strong>تم محو الضوضاء (85) بالكامل وعادت قيمة البكسل إلى 14 مطابقة تماماً للمحيط الطبيعي!</strong></p>
+
+      <p><span class="step-num">3. فلتر القيمة الصغرى (Min Filter):</span>
+      <br>القيمة الصغرى هي <strong>10</strong>.</p>
+    </div>
+  </div>
+
+  <div class="problem-box">
+    <div class="problem-header">مسألة 6: تطبيق مؤثر لابلابسيان (Laplacian Sharpening)</div>
+    <p><strong>نص المسألة:</strong> لدينا مصفوفة القناع اللابلاسي القياسي بمركز سالباً (-4):</p>
+    <div style="text-align: center;">
+      <div class="matrix-box">
+        0 &nbsp;&nbsp; 1 &nbsp;&nbsp; 0<br>
+        1 &nbsp; -4 &nbsp;&nbsp; 1<br>
+        0 &nbsp;&nbsp; 1 &nbsp;&nbsp; 0
+      </div>
+    </div>
+    <p>طبق هذا القناع على رقعة متجانسة بكسلاتها جميعاً تساوي 50 وبكسلها المركزي 50، ثم طبقها على رقعة تحتوي على حافة عمودية (عمود أيسر 10 وعمود أوسط وأيمن 50).</p>
+    <div class="solution-step">
+      <p><span class="step-num">1. في المنطقة المتجانسة (Constant Area):</span></p>
+      <div class="formula-block">$$\nabla^2 f = (0\times 50) + (1\times 50) + (0\times 50) + (1\times 50) + (-4\times 50) + (1\times 50) + (0\times 50) + (1\times 50) + (0\times 50) = 200 - 200 = 0$$</div>
+      <p><em>الاستنتاج:</em> اللابلاسيان يساوي صفراً تماماً في المناطق ذات الشدة الثابتة.</p>
+      <p><span class="step-num">2. في منطقة الحافة:</span>
+      <br>ينتج قيمة غير صفرية تمثل التغير التفاضلي، وعند طرح هذه القيمة من الصورة الأصلية تزداد حدة الحافة ويظهر تأثير التوضيح (Sharpening).</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    DIP Master Hub 2026 | مراجعة المسائل والقوانين النموذجية | معالجة الصور الرقمية
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      if (window.renderMathInElement) {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "\\[", right: "\\]", display: true },
+            { left: "\\(", right: "\\)", display: false },
+            { left: "$", right: "$", display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    });
+  </script>
+
+</body>
+</html>

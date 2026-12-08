@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>01 - معسكر الإنقاذ السريع (SOS Zero-Prep Crash Course)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.5; color: #1e293b; background: #fff; direction: rtl; }
+    .header { text-align: center; border-bottom: 3px solid #3b82f6; padding-bottom: 12px; margin-bottom: 20px; }
+    .header h1 { margin: 0; color: #1d4ed8; font-size: 22px; }
+    .header p { margin: 4px 0 0; color: #64748b; font-size: 13px; font-weight: bold; }
+    .badge { display: inline-block; background: #eff6ff; color: #2563eb; padding: 4px 10px; border-radius: 6px; font-weight: bold; font-size: 12px; border: 1px solid #bfdbfe; margin-top: 6px; }
+    h2 { color: #0f172a; border-right: 4px solid #3b82f6; padding-right: 8px; margin-top: 20px; margin-bottom: 10px; font-size: 16px; background: #f8fafc; padding-top: 4px; padding-bottom: 4px; }
+    h3 { color: #1e40af; font-size: 14px; margin-top: 14px; margin-bottom: 6px; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: right; }
+    th { background: #f1f5f9; color: #0f172a; font-weight: bold; }
+    ul, ol { margin: 6px 0; padding-right: 20px; font-size: 12.5px; }
+    li { margin-bottom: 4px; }
+    .box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 10px; margin: 10px 0; font-size: 12px; }
+    .box-warn { background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 10px; margin: 10px 0; font-size: 12px; }
+    .formula-block { direction: ltr; text-align: center; font-weight: bold; color: #0369a1; background: #f0f9ff; padding: 8px; border-radius: 4px; border: 1px dashed #7dd3fc; margin: 8px 0; font-family: monospace; font-size: 13px; }
+    .katex { direction: ltr !important; unicode-bidi: isolate; }
+    .ltr-span { direction: ltr !important; unicode-bidi: isolate; display: inline-block; font-weight: 600; font-family: monospace; }
+    .page-break { page-break-after: always; }
+    .footer { text-align: center; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 8px; margin-top: 25px; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>🚨 معسكر الإنقاذ السريع للميدتيرم (SOS Zero-Prep Crash Course)</h1>
+    <p>مقرر معالجة الصور الرقمية (Digital Image Processing) | الفصول 1، 2، 3 (ص 6 - 92)</p>
+    <span class="badge">مخصص للمراجعة الفورية ليلة الامتحان في ساعتين فقط</span>
+  </div>
+
+  <h2>📌 الفكرة الشاملة والخريطة الذهنية للمادة</h2>
+  <p style="font-size: 12.5px;">
+    الميدتيرم يغطي بدقة 3 شباتر مترابطة من كتاب Gonzalez & Woods:
+    <strong>شابتر 1</strong> يوضح مفهوم الصورة ومجالات الطيف الكهرومغناطيسي ومراحل المعالجة ومكونات النظام.
+    <strong>شابتر 2</strong> يدرس العين البشرية وتكوين الصورة الرقمية (Sampling & Quantization) وعلاقات البكسلات (Neighbors, Connectivity, Distances).
+    <strong>شابتر 3</strong> يركز على المجال المكاني (Spatial Domain): تحويلات الشدة (Negative, Log, Power-law, Contrast Stretching)، مدرج التكرار (Histogram Equalization)، والفلاتر المكانية (Smoothing, Median, Laplacian, Sobel).
+  </p>
+
+  <h2>⚡ ملخص الفصل الأول: المقدمة والمفاهيم الأساسية (Pages 6–21)</h2>
+  <h3>1. تعريف الصورة الرقمية ومستويات الرؤية الحاسوبية:</h3>
+  <ul>
+    <li><strong>الصورة الرقمية:</strong> مصفوفة ثنائية الأبعاد \(f(x, y)\) حيث \(x, y\) إحداثيات مكانية و \(f\) الشدة أو مستوى الرمادي (Intensity / Gray level). كل عنصر يسمى <em>Pixel</em> أو <em>Pel</em>.</li>
+    <li><strong>مستويات المعالجة الثلاثة:</strong>
+      <ul>
+        <li><strong>Low-level:</strong> المدخلات صور والمخرجات صور (مثل إزالة التشويش Noise Reduction وضبط التباين).</li>
+        <li><strong>Mid-level:</strong> المدخلات صور والمخرجات خواص وسمات ومعالم (Attributes) مثل استخراج الحواف والتجزئة (Segmentation).</li>
+        <li><strong>High-level:</strong> المدخلات معالم وسمات والمخرجات إدراك واتخاذ قرار وحل مشكلات (Cognitive Vision / Scene Understanding).</li>
+      </ul>
+    </li>
+  </ul>
+
+  <h3>2. الطيف الكهرومغناطيسي (Electromagnetic Spectrum):</h3>
+  <table>
+    <tr>
+      <th>النطاق الطيفي</th>
+      <th>الخصائص وتطبيقات الصور</th>
+      <th>أمثلة الكتاب الشهيرة</th>
+    </tr>
+    <tr>
+      <td><strong>Gamma Rays (أعلى طاقة وأقصر طول موجي)</strong></td>
+      <td>تصوير الانبعاثات النووية والطب النووي الفضائي</td>
+      <td>PET Scan (أشعة البوزيترون)، مسح العظام، ومفاعلات النجوم</td>
+    </tr>
+    <tr>
+      <td><strong>X-Rays</strong></td>
+      <td>اختراق الأنسجة والمواد، الفحص الطبي والصناعي والأمني</td>
+      <td>أشعة الصدر، تصوير الأوعية (Angiography)، وفحص حقائب المطارات</td>
+    </tr>
+    <tr>
+      <td><strong>Ultraviolet (UV)</strong></td>
+      <td>الفحص الفلوري والميكروسكوبات الدقيقة</td>
+      <td>مجهر الفلورسنت (Fluorescence Microscopy)، فحص تزوير العملات</td>
+    </tr>
+    <tr>
+      <td><strong>Visible & Infrared</strong></td>
+      <td>الضوء المرئي (أحمر، أخضر، أزرق) والأشعة تحت الحمراء الحرارية</td>
+      <td>صور القمر الصناعي لاندسات (Landsat)، التعرف على اللوحات وتصوير المحاصيل</td>
+    </tr>
+    <tr>
+      <td><strong>Microwaves & Radio (أطول موجي وأقل طاقة)</strong></td>
+      <td>الرادار واختراق السحب والموجات الكهرومغناطيسية الطويلة</td>
+      <td>رادار الفضاء الراديوي، وأشعة الرنين المغناطيسي (MRI)</td>
+    </tr>
+  </table>
+
+  <h3>3. مراحل معالجة الصور الرقمية ومكونات النظام:</h3>
+  <ul>
+    <li><strong>التحسين (Enhancement):</strong> عملية <em>Subjective</em> (تعتمد على العين البشرية) لتحسين المظهر بدون نموذج رياضي للتشوه.</li>
+    <li><strong>الاستعادة (Restoration):</strong> عملية <em>Objective</em> مبنية على نمذجة رياضية وإحصائية لعكس تأثير التشويه أو الضبابية.</li>
+    <li><strong>التجزئة (Segmentation):</strong> من أصعب العمليات؛ تفصل الأجسام المستهدفة عن الخلفية. التجزئة التلقائية الناجحة تنقل المعالجة إلى مرحلة التعرف.</li>
+    <li><strong>مكونات النظام الأساسية:</strong> الحساس (Image Sensor)، أداة الرقمنة (Digitizer/Frame grabber)، وحدة المعالجة (Image Processing Hardware/ALU)، الحاسوب، التخزين (Storage)، وشاشة العرض (Display).</li>
+  </ul>
+
+  <div class="page-break"></div>
+
+  <h2>⚡ ملخص الفصل الثاني: أساسيات الصورة الرقمية (Pages 22–44)</h2>
+  
+  <h3>1. العين البشرية وتكوين الرؤية:</h3>
+  <ul>
+    <li><strong>المخاريط (Cones):</strong> عددها 6-7 ملايين، تتركز في النقرة المركزية (Fovea)، مسؤولة عن <em>الرؤية النهارية الملونة والتفاصيل الدقيقة (Photopic vision)</em>.</li>
+    <li><strong>العصيات (Rods):</strong> عددها 75-150 مليون، موزعة على أطراف الشبكية، مسؤولة عن <em>الرؤية الليلية بالأبيض والأسود والإحساس العام بالحركة (Scotopic vision)</em>.</li>
+    <li><strong>ظواهر الإدراك البصري:</strong>
+      <ul>
+        <li><em>Brightness Adaptation:</em> العين لا ترى كل النطاق الديناميكي مرة واحدة بل تتكيف مع مستويات متوسطة.</li>
+        <li><em>Mach Bands:</em> خطوط وهمية يدركها المخ عند الحدود بين المستويات الرمادية المختلفة بسبب التثبيط الجانبي.</li>
+        <li><em>Simultaneous Contrast:</em> تباين متزامن يجعل مربعاً رمادياً يبدو أفتح إذا وضع على خلفية سوداء، ويبدو أغمق على خلفية بيضاء.</li>
+      </ul>
+    </li>
+  </ul>
+
+  <h3>2. أخذ العينات والتكميم (Sampling & Quantization):</h3>
+  <div class="box">
+    <strong>قاعدة ذهبية:</strong> الرقمنة تتكون من خطوتين رئيسيتين:
+    <br>1. <strong>أخذ العينات (Sampling):</strong> رقمنة الإحداثيات المكانية (Spatial coordinates \(x, y\)).
+    <br>2. <strong>التكميم (Quantization):</strong> رقمنة قيم الشدة أو السعة (Intensity / Amplitude).
+    <br>عدد المستويات الرمادية:
+    <div class="formula-block">$$L = 2^k$$</div>
+    عادة في الصور الرمادية القياسية: <span class="ltr-span">k = 8 &rArr; L = 256</span> مستوى رمادي من <span class="ltr-span">[0, L - 1]</span> أي <span class="ltr-span">[0, 255]</span>.
+    <br>حجم التخزين لصورة حجمها \(M \times N\) وعمق \(k\) بت:
+    <div class="formula-block">$$b = M \times N \times k \quad \text{(bits)}$$</div>
+  </div>
+
+  <h3>3. الاستيفاء الرياضي (Interpolation):</h3>
+  <ul>
+    <li><strong>Nearest Neighbor:</strong> يأخذ قيمة أقرب بكسل؛ سريع جداً ولكنه يسبب مظهر المربعات والسلالم (Checkerboard / Blocky artifact).</li>
+    <li><strong>Bilinear Interpolation:</strong> يستخدم متوسط أقرب 4 بكسلات؛ يعطي نعومة مقبولة وحسابات سريعة.</li>
+    <li><strong>Bicubic Interpolation:</strong> يستخدم أقرب 16 بكسلاً (دوال تكعيبية)؛ الأفضل في الحفاظ على النعومة والتفاصيل وهو المعيار في Photoshop و MATLAB.</li>
+  </ul>
+
+  <h3>4. علاقات الجوار والتوصيل والمسافات (Neighbors, Connectivity & Distances):</h3>
+  <div class="box-warn">
+    <strong>قوانين المسافات الأساسية بين النقطتين \(p(x, y)\) و \(q(s, t)\):</strong>
+    <div class="formula-block">$$D_E(p, q) = \sqrt{(x - s)^2 + (y - t)^2} \quad \text{(Euclidean Distance)}$$</div>
+    <div class="formula-block">$$D_4(p, q) = |x - s| + |y - t| \quad \text{(City Block / Manhattan Distance)}$$</div>
+    <div class="formula-block">$$D_8(p, q) = \max(|x - s|, |y - t|) \quad \text{(Chessboard Distance)}$$</div>
+    <div style="text-align: center; font-weight: bold; margin-top: 6px;">
+      العلاقة الدائمة في شبكة البكسلات: <span class="ltr-span">D_4 &ge; D_E &ge; D_8</span>
+    </div>
+    <br><strong>التوصيل المختلط (m-connectivity / Mixed adjacency):</strong> تم ابتكاره لحل مشكلة تعدد المسارات والغموض (Ambiguity) الناتجة عن 8-connectivity.
+  </div>
+
+  <div class="page-break"></div>
+
+  <h2>⚡ ملخص الفصل الثالث: المعالجة المكانية والفلاتر (Pages 45–92)</h2>
+
+  <h3>1. دوال تحويل الشدة (Intensity Transformations):</h3>
+  <ul>
+    <li><strong>معكوس الصورة (Image Negative):</strong>
+      <div class="formula-block">$$s = (L - 1) - r$$</div>
+      يستخدم لإبراز التفاصيل البيضاء والرمادية الدقيقة المحاطة بمناطق داكنة كبيرة (مثل صور الماموجرام وأشعة X).
+    </li>
+    <li><strong>التحويل اللوغاريتمي (Log Transformation):</strong>
+      <div class="formula-block">$$s = c \log(1 + r)$$</div>
+      يستخدم لضغط المدى الديناميكي العالي وإظهار التفاصيل الخافتة (مثل صور طيف فورييه Fourier Spectrum).
+    </li>
+    <li><strong>تحويل قانون القوة / جاما (Power-Law / Gamma Transformation):</strong>
+      <div class="formula-block">$$s = c \cdot r^\gamma$$</div>
+      إذا كانت <span class="ltr-span">&gamma; &lt; 1</span>: تفتيح الصورة وإظهار تفاصيل الظلال الداكنة.
+      <br>إذا كانت <span class="ltr-span">&gamma; &gt; 1</span>: تعتيم الصورة وزيادة تباين المناطق الساطعة.
+      <br>إذا كانت <span class="ltr-span">&gamma; = 1</span>: تحويل خطي متطابق (Identity).
+    </li>
+    <li><strong>تمديد التباين (Contrast Stretching) وتقطيع مستويات البت (Bit-Plane Slicing):</strong>
+      تمديد التباين يوسع المدى الضيق ليشمل النطاق الكامل <span class="ltr-span">[0, L - 1]</span>. وتقطيع البتات يوضح أن البتات العليا (Bit 7 و Bit 6) تحمل أكثر من 90% من المعنى البصري، بينما البت 0 يمثل ضوضاء عشوائية.
+    </li>
+  </ul>
+
+  <h3>2. مساواة مدرج التكرار (Histogram Equalization):</h3>
+  <div class="box">
+    <strong>خطوات المسألة الحسابية المضمونة في الامتحان:</strong>
+    <ol>
+      <li>حساب دالة الاحتمال: \(p_r(r_k) = \frac{n_k}{MN}\)</li>
+      <li>حساب دالة التوزيع التراكمي (CDF): \(S_k = \sum_{j=0}^k p_r(r_j)\)</li>
+      <li>ضرب الناتج في \((L - 1)\) والتقريب لأقرب رقم صحيح: \(s_k = \text{round}\big((L - 1) \cdot S_k\big)\)</li>
+      <li>تعيين قيم البكسلات الجديدة وبناء الهيستوجرام المتساوي ذو التباين الأقصى.</li>
+    </ol>
+  </div>
+
+  <h3>3. الفلاتر المكانية (Spatial Filters):</h3>
+  <table>
+    <tr>
+      <th>نوع الفلتر</th>
+      <th>القناع أو المعادلة المميزة</th>
+      <th>الوظيفة والعيوب</th>
+    </tr>
+    <tr>
+      <td><strong>فلتر الصندوق (Averaging / Box Filter)</strong></td>
+      <td>مصفوفة كل عناصرها 1 مقسومة على مجموعها (مثلاً \(1/9\))</td>
+      <td>تنعيم وإزالة الضوضاء العشوائية، ولكن يسبب طمس وضبابية الحواف (Edge Blurring).</td>
+    </tr>
+    <tr>
+      <td><strong>فلتر الوسيط (Median Filter)</strong></td>
+      <td>ترتيب قيم البكسلات في النافذة واختيار القيمة الوسطى (50th percentile)</td>
+      <td><strong>أفضل فلتر غير خطي لإزالة ضوضاء الملح والفلفل (Salt & Pepper Noise) دون طمس الحواف.</strong></td>
+    </tr>
+    <tr>
+      <td><strong>مؤثر لابلابسيان (Laplacian Filter)</strong></td>
+      <td>\(\nabla^2 f = \frac{\partial^2 f}{\partial x^2} + \frac{\partial^2 f}{\partial y^2}\) قناع بمركز \(-4\) أو \(-8\)</td>
+      <td>مؤثر مشتقة ثانية متماثل (Isotropic) لإبراز التفاصيل الدقيقة والحواف الرفيعة ونقاط عدم الاتصال.</td>
+    </tr>
+    <tr>
+      <td><strong>قناع التوضيح والتعزيز (Unsharp Masking & Highboost)</strong></td>
+      <td>\(g(x,y) = f(x,y) + k \cdot g_{mask}(x,y)\)</td>
+      <td>إذا <span class="ltr-span">k = 1</span> يسمى Unsharp Masking. وإذا <span class="ltr-span">k &gt; 1</span> يسمى Highboost Filtering.</td>
+    </tr>
+    <tr>
+      <td><strong>مؤثرات سوبل (Sobel Gradient)</strong></td>
+      <td>قناعان أفقي ورأسي بأوزان مركزية \(\pm 2\)</td>
+      <td>مشتقة أولى لإيجاد الحواف السميكة والمنحدرات وحساب شدة واتجاه التدرج (Gradient Vector).</td>
+    </tr>
+  </table>
+
+  <div class="footer">
+    DIP Exam Master Hub 2026 | جامعة المنصورة | إعداد ومراجعة شاملة للامتحان | مخصص للاستخدام الطلابي المباشر
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      if (window.renderMathInElement) {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "\\[", right: "\\]", display: true },
+            { left: "\\(", right: "\\)", display: false },
+            { left: "$", right: "$", display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    });
+  </script>
+
+</body>
+</html>

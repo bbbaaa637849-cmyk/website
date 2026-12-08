@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>02 - الدليل الشامل والمفصل للميدتيرم (Comprehensive Deep Dive Guide)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #0f172a; background: #fff; direction: rtl; }
+    .header { text-align: center; border-bottom: 3px solid #2563eb; padding-bottom: 12px; margin-bottom: 20px; }
+    .header h1 { margin: 0; color: #1e3a8a; font-size: 22px; }
+    .header p { margin: 4px 0 0; color: #475569; font-size: 13px; font-weight: bold; }
+    .badge { display: inline-block; background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 6px; font-weight: bold; font-size: 12px; border: 1px solid #93c5fd; margin-top: 6px; }
+    h2 { color: #1e3a8a; border-right: 5px solid #2563eb; padding-right: 10px; margin-top: 22px; margin-bottom: 12px; font-size: 16px; background: #f8fafc; padding-top: 5px; padding-bottom: 5px; }
+    h3 { color: #0369a1; font-size: 14px; margin-top: 14px; margin-bottom: 6px; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 11.5px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: right; }
+    th { background: #f1f5f9; color: #0f172a; font-weight: bold; }
+    ul, ol { margin: 6px 0; padding-right: 22px; font-size: 12px; }
+    li { margin-bottom: 5px; }
+    .concept-card { border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; margin: 8px 0; background: #fafafa; font-size: 12px; }
+    .concept-title { font-weight: bold; color: #1e40af; margin-bottom: 4px; }
+    .formula-block { direction: ltr; text-align: center; font-weight: bold; color: #0284c7; background: #f0f9ff; padding: 8px; border-radius: 4px; border: 1px dashed #bae6fd; margin: 8px 0; font-family: monospace; font-size: 12.5px; }
+    .katex { direction: ltr !important; unicode-bidi: isolate; }
+    .ltr-span { direction: ltr !important; unicode-bidi: isolate; display: inline-block; font-weight: 600; font-family: monospace; }
+    .page-break { page-break-after: always; }
+    .footer { text-align: center; font-size: 10px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 8px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>📖 الدليل الشامل والمفصل للميدتيرم (Comprehensive Deep Dive Guide)</h1>
+    <p>شرح أكاديمي دقيق لكل فقرة وقانون ومفهوم في الفصول الثلاثة الأولى (ص 6 - 92)</p>
+    <span class="badge">المرجع المعتمد: Digital Image Processing (Gonzalez & Woods)</span>
+  </div>
+
+  <h2>الفصل الأول: مدخل ومقدمة عامة (Chapter 1: Introduction)</h2>
+  
+  <div class="concept-card">
+    <div class="concept-title">1. مفهوم الصورة ومعالجة الصور الرقمية (Definition & Scope)</div>
+    <p>الصورة الرقمية هي تمثيل رياضي ثنائي الأبعاد \(f(x, y)\) حيث \(x, y\) هما الإحداثيان المكانيان في المستوى، وقيمة الدالة \(f\) عند أي نقطة تسمى <strong>الشدة (Intensity)</strong> أو <strong>مستوى الرمادي (Gray level)</strong>. عندما تكون كل من الإحداثيات وقيم الشدة قيماً رقمية متقطعة (Finite and Discrete)، تسمى الصورة <strong>Digital Image</strong>، وتتكون من عدد محدد من العناصر يسمى كل منها <em>Pixel (Picture Element)</em> أو <em>Pel</em>.</p>
+  </div>
+
+  <div class="concept-card">
+    <div class="concept-title">2. تسلسل مستويات المعالجة الحاسوبية (The Continuum of DIP)</div>
+    <ul>
+      <li><strong>Low-Level Processes:</strong> العمليات البدائية (Primitive operations) التي تأخذ صورة وتنتج صورة معدلة. لا يوجد فيها أي استنتاج ذكي؛ مثل تقليل الضوضاء، تحسين التباين، وزيادة الحدة.</li>
+      <li><strong>Mid-Level Processes:</strong> العمليات الوسيطة التي تأخذ صورة كمدخل، وتستخرج منها <em>سمات ومعالم وخواص (Attributes & Features)</em> كالحواف والمساحات والحدود، بالإضافة إلى تصنيف الأجسام (Classification of individual objects).</li>
+      <li><strong>High-Level Processes:</strong> العمليات الإدراكية العليا (Cognitive) التي تأخذ المعالم المستخرجة وتقوم بفهم المشهد، اتخاذ القرارات، ومحاكاة الذكاء البصري البشري (Making sense of recognized objects).</li>
+    </ul>
+  </div>
+
+  <div class="concept-card">
+    <div class="concept-title">3. نطاقات الطيف الكهرومغناطيسي وتطبيقاتها (Electromagnetic Spectrum)</div>
+    <table>
+      <tr>
+        <th>النطاق الطيفي</th>
+        <th>مصدر الإشعاع</th>
+        <th>التطبيقات الواقعية في الكتاب</th>
+      </tr>
+      <tr>
+        <td><strong>أشعة جاما (Gamma-Ray)</strong></td>
+        <td>النظائر المشعة والتفاعلات النووية</td>
+        <td>فحص العظام الطب النووي، كاميرات البوزيترون (PET Imaging)، ومراقبة الإشعاعات في المفاعلات الفضائية.</td>
+      </tr>
+      <tr>
+        <td><strong>الأشعة السينية (X-Ray)</strong></td>
+        <td>أنابيب الأشعة السينية (Vacuum tube مع Cathode و Anode)</td>
+        <td>الأشعة الطبية (Chest X-ray)، الأشعة المقطعية (CAT/CT Scan)، تصوير الأوعية الدموية بالصبغة (Angiography)، وفحص الدوائر الإلكترونية المطبوعة والمطارات.</td>
+      </tr>
+      <tr>
+        <td><strong>الأشعة فوق البنفسجية (Ultraviolet)</strong></td>
+        <td>إثارة الذرات وانبعاث الضوء الفلوري</td>
+        <td>مجهر الفلورسنت (Fluorescence microscopy) لدراسة الحمض النووي والخلايا، كشف تزوير المستندات والشيكات والعملات.</td>
+      </tr>
+      <tr>
+        <td><strong>الضوء المرئي وتحت الأحمر (Visible & IR)</strong></td>
+        <td>انبعاث الفوتونات وحرارة الأجسام</td>
+        <td>القمر الصناعي لاندسات (حزم 1 إلى 7 لرصد المياه والنباتات والتربة)، الكاميرات الرقمية، فحص المنتجات الصناعية وقراءة لوحات السيارات.</td>
+      </tr>
+      <tr>
+        <td><strong>الموجات الصغرية والراديوية (Microwave & Radio)</strong></td>
+        <td>الهوائيات ومذبذبات التردد العالي</td>
+        <td>الرادار الفضائي (Imaging Radar) الذي يخترق السحب والضباب والغطاء النباتي، والرنين المغناطيسي الطبي (MRI).</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="concept-card">
+    <div class="concept-title">4. خطوات معالجة الصور ومكونات النظام (Key Steps & System Components)</div>
+    <ul>
+      <li><strong>التحسين (Enhancement):</strong> إبراز معالم خفية أو إظهار تفاصيل مرغوبة. يعتبر <em>Subjective</em> لأنه يعتمد على التفضيل الشخصي والمشاهد البشري.</li>
+      <li><strong>الاستعادة (Restoration):</strong> إزالة التشويه بناءً على نموذج رياضي وفيزيائي لتدهور الصورة (Degradation model). يعتبر <em>Objective</em>.</li>
+      <li><strong>معالجة الصور الملونة (Color Image Processing):</strong> استخدام النماذج اللونية (RGB, CMYK, HSI) في التحليل والتجزئة.</li>
+      <li><strong>المويجات والتحليل متعدد الدقة (Wavelets & Multi-resolution):</strong> تمثيل الصورة بدرجات دقة مختلفة لضغط الصور (JPEG2000).</li>
+      <li><strong>الضغط (Compression):</strong> تقليل حجم التخزين وعرض النطاق اللازم لنقل البيانات دون إتلاف المعنى البصري.</li>
+      <li><strong>التقسيم والتجزئة (Segmentation):</strong> فصل العناصر المهمة عن الخلفية؛ خطوة حرجة تفصل بين المعالجة المنخفضة والمتوسطة.</li>
+    </ul>
+  </div>
+
+  <div class="page-break"></div>
+
+  <h2>الفصل الثاني: أساسيات الصورة الرقمية (Chapter 2: Fundamentals)</h2>
+
+  <div class="concept-card">
+    <div class="concept-title">1. النظام البصري البشري (Human Visual System)</div>
+    <ul>
+      <li><strong>القرنية والعدسة (Cornea & Lens):</strong> القرنية غشاء شفاف يحمي العين ويكسر الضوء، والعدسة تركز الأشعة على الشبكية عبر العضلات الهدبية.</li>
+      <li><strong>الشبكية (Retina):</strong> تحتوي على نوعين رئيسيين من المستقبلات الضوئية (Photoreceptors):
+        <ul>
+          <li><strong>المخاريط (Cones):</strong> عددها 6 إلى 7 ملايين، متركزة في النقرة المركزية (Fovea). مسؤولة عن <strong>الرؤية النهارية الحادة والملونة (Photopic Vision)</strong>. حساسة للألوان الثلاثة (أحمر، أخضر، أزرق).</li>
+          <li><strong>العصيات (Rods):</strong> عددها 75 إلى 150 مليون، موزعة على مساحة الشبكية الواسعة. مسؤولة عن <strong>الرؤية الليلية بالأبيض والأسود والحركة العامة (Scotopic Vision)</strong>، وتفشل في إدراك التفاصيل الدقيقة والألوان.</li>
+        </ul>
+      </li>
+      <li><strong>ظاهرة خطوط ماخ (Mach Bands):</strong> يدرك المخ البشري حواف تباين خادعة (Undershoot و Overshoot) عند نقاط التغير المفاجئ في الشدة نتيجة التثبيط الجانبي للأعصاب الشبكية.</li>
+      <li><strong>التباين المتزامن (Simultaneous Contrast):</strong> يبدو مربع رمادي ذو شدة ثابتة فاتحاً جداً إذا وُضع داخل خلفية سوداء، ويبدو داكناً جداً إذا وُضع داخل خلفية بيضاء ساطعة، مما يثبت أن إدراك الشدة ليس دالة بسيطة لشدة الضوء الفعلية.</li>
+    </ul>
+  </div>
+
+  <div class="concept-card">
+    <div class="concept-title">2. الاستشعار وتكوين الصورة (Image Sensing & Acquisition)</div>
+    <p>يتكون نظام التحسس من ثلاثة أنواع فيزيائية:</p>
+    <ol>
+      <li><strong>حساس مفرد (Single Sensor):</strong> مثل الصمام الضوئي (Photodiode)؛ يحتاج إلى محركين ميكانيكيين للتحريك عبر المحاور \(x\) و \(y\) لمسح الصورة بالكامل (مثل أجهزة Microdensitometer).</li>
+      <li><strong>شريط حساسات (Sensor Strip):</strong> صف خطي من الحساسات؛ يتحرك في اتجاه عمودي واحد لمسح المستند، وهو المستخدم في الماسحات الضوئية المسطحة (Flatbed Scanners) والأقمار الصناعية الجوية.</li>
+      <li><strong>مصفوفة حساسات مستوية (Sensor Array):</strong> مصفوفة ثنائية الأبعاد من عناصر CCD أو CMOS؛ تسجل الصورة كاملة في لحظة واحدة دون الحاجة لحركة ميكانيكية، وهي التقنية المعتمدة في الهواتف والكاميرات الرقمية.</li>
+    </ol>
+  </div>
+
+  <div class="concept-card">
+    <div class="concept-title">3. أخذ العينات والتكميم (Sampling and Quantization)</div>
+    <ul>
+      <li><strong>أخذ العينات (Sampling):</strong> تحويل الإحداثيات المكانية المتصلة المستمرة \((x, y)\) إلى إحداثيات مكانية متقطعة ومنفصلة. يُحدد <strong>الدقة المكانية (Spatial Resolution)</strong> للصورة بعدد البكسلات في البوصة (DPI) أو أبعاد المصفوفة \(M \times N\).</li>
+      <li><strong>التكميم (Quantization):</strong> تحويل قيم السعة أو الشدة الضوئية المستمرة \(f\) إلى مستويات رقمية متقطعة محددة \(L = 2^k\). يُحدد <strong>دقة الشدة (Intensity Resolution)</strong>.</li>
+      <li><strong>الكونتور الكاذب (False Contouring):</strong> ظاهرة تشوه بصري تظهر عندما يقل عدد مستويات التكميم (مثلاً <span class="ltr-span">k &le; 4 &rArr; L &le; 16</span>)، حيث تظهر خطوط وحواف حادة مصطنعة في المناطق التي يفترض أن يكون تدرجها ناعماً (مثل السماء أو الوجوه).</li>
+      <li><strong>الظاهرة النردية (Checkerboard / Pixelation Effect):</strong> تشوه يظهر عند تقليل الدقة المكانية (Sub-sampling) ثم إعادة تكبير الصورة بطريقة Nearest Neighbor.</li>
+    </ul>
+  </div>
+
+  <div class="concept-card">
+    <div class="concept-title">4. الاستيفاء الرياضي (Interpolation Methods)</div>
+    <ul>
+      <li><strong>Nearest Neighbor Interpolation:</strong> إعطاء النقطة الجديدة قيمة أقرب بكسل مجاور في الشبكة الأصلية. حسابه فائق السرعة، لكنه يسبب تشوهاً درجياً (Blocky / Aliasing artifact).</li>
+      <li><strong>Bilinear Interpolation:</strong> استخدام القيم الموزونة لأقرب 4 بكسلات محيطة لحساب الشدة الجديدة باستخدام المعادلة: \(v(x, y) = ax + by + cxy + d\). يحقق نعومة جيدة وأداءً متوازناً.</li>
+      <li><strong>Bicubic Interpolation:</strong> استخدام أقرب 16 بكسلاً مجاوراً من خلال معادلة تكعيبية تحتوي على 16 معاملاً مجهولاً: \(v(x, y) = \sum_{i=0}^3 \sum_{j=0}^3 a_{ij} x^i y^j\). يحافظ على الحواف والتفاصيل الدقيقة بأعلى جودة بصرية وهو المعيار في التصميم ومعالجة الصور الطبية.</li>
+    </ul>
+  </div>
+
+  <div class="concept-card">
+    <div class="concept-title">5. علاقات الجوار والمسارات والمسافات (Pixel Relationships & Adjacency)</div>
+    <ul>
+      <li><strong>الجيران الأربعة \(N_4(p)\):</strong> البكسلات الأربعة الملاصقة أفقياً ورأسياً \((x+1, y), (x-1, y), (x, y+1), (x, y-1)\).</li>
+      <li><strong>الجيران القطريون \(N_D(p)\):</strong> البكسلات الأربعة عند الزوايا القطرية \((x+1, y+1), (x+1, y-1), (x-1, y+1), (x-1, y-1)\).</li>
+      <li><strong>الجيران الثمانية \(N_8(p)\):</strong> اتحاد الجيران الأربعة والقطريين: \(N_8(p) = N_4(p) \cup N_D(p)\).</li>
+      <li><strong>أنواع التجاور (Adjacency Types) لمجموعة قيم \(V\):</strong>
+        <ul>
+          <li><strong>4-Adjacency:</strong> نقطتان \(p\) و \(q\) متجاورتان إذا كان \(q \in N_4(p)\) وقيمتاهما تنتميان للمجموعة \(V\).</li>
+          <li><strong>8-Adjacency:</strong> نقطتان \(p\) و \(q\) متجاورتان إذا كان \(q \in N_8(p)\) وقيمتاهما تنتميان للمجموعة \(V\). مشكلتها: قد تنتج مسارات متعددة غامضة (Ambiguity).</li>
+          <li><strong>التجاور المختلط (m-Adjacency / Mixed):</strong> ابتكار هندسي لمنع الغموض. يكون \(p\) و \(q\) متجاورين بـ \(m\)-adjacency إذا:
+            <br>1. \(q \in N_4(p)\) أو
+            <br>2. \(q \in N_D(p)\) <em>وبشرط</em> أن تكون المجموعة \(N_4(p) \cap N_4(q)\) لا تحتوي على أي بكسل قيمته من \(V\).
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+
+  <div class="page-break"></div>
+
+  <h2>الفصل الثالث: المعالجة في المجال المكاني (Chapter 3: Spatial Filtering)</h2>
+
+  <div class="concept-card">
+    <div class="concept-title">1. مفهوم المجال المكاني (Spatial Domain Concept)</div>
+    <p>المجال المكاني يشير إلى المستوى المادي للصورة نفسه، وتعتمد عملياته مباشرة على معالجة بكسلات الصورة وفق الصيغة العامة:</p>
+    <div class="formula-block">$$g(x, y) = T\big[f(x, y)\big]$$</div>
+    <p>حيث \(T\) هو المؤثر أو المعامل المطبق على الجوار المكاني المحيط بالنقطة \((x, y)\). عندما يكون حجم الجوار \(1 \times 1\)، تسمى العملية <strong>تحويل الشدة النقطي (Point Processing / Intensity Transformation)</strong>: \(s = T(r)\).</p>
+  </div>
+
+  <div class="concept-card">
+    <div class="concept-title">2. دوال تحويل الشدة النقطية الأساسية (Basic Intensity Functions)</div>
+    <ul>
+      <li><strong>معكوس الصورة (Image Negatives):</strong> 
+        <div class="formula-block">$$s = (L - 1) - r$$</div>
+        يعكس قيم الشدة لتصبح المناطق السوداء بيضاء والبيضاء سوداء. مفيد جداً في الصور الطبية والمجهرية لإبراز الكتل الدقيقة المحاطة بمناطق معتمة واسعة.
+      </li>
+      <li><strong>التحويل اللوغاريتمي (Log Transformation):</strong> 
+        <div class="formula-block">$$s = c \log(1 + r)$$</div>
+        يمدد ويفتح قيم البكسلات الداكنة المنخفضة، ويضغط قيم البكسلات الساطعة العالية في نطاق ضيق. يُستخدم بشكل أساسي لعرض أطياف فورييه (Fourier Spectrum) التي تتميز بنطاق ديناميكي هائل يستحيل عرضه مباشرة على الشاشات.
+      </li>
+      <li><strong>تحويل قانون القوة / جاما (Power-Law / Gamma Transformation):</strong> 
+        <div class="formula-block">$$s = c \cdot r^\gamma$$</div>
+        <br>- إذا كانت <span class="ltr-span">&gamma; &lt; 1</span>: تمديد الظلال الداكنة وتفتيح الصورة (يصلح للصور المعتمة والمغسولة).
+        <br>- إذا كانت <span class="ltr-span">&gamma; &gt; 1</span>: ضغط الظلال الداكنة وتغميق الصورة وزيادة التباين في المناطق المضيئة (يصلح للصور باهتة البياض Washed-out).
+        <br>- تصحيح جاما (Gamma Correction): موازنة استجابة الشاشات الفيزيائية القديمة (CRT) التي كانت تعرض الصور بجاما تقارب 2.5 تلقائياً.
+      </li>
+      <li><strong>تمديد التباين (Contrast Stretching):</strong> دالة خطية مجزأة (Piecewise Linear) تحول نطاق الشدة الضيق المحصور بين <span class="ltr-span">[r_{min}, r_{max}]</span> إلى النطاق الديناميكي الكامل للشاشة <span class="ltr-span">[0, L - 1]</span>.</li>
+      <li><strong>تقطيع مستوى الشدة (Intensity-Level Slicing):</strong> تمييز نطاق معين من مستويات الرمادي بتركيز الإضاءة عليه (Highlighting) وجعل باقي النطاقات سوداء بالكامل أو الإبقاء عليها كما هي.</li>
+      <li><strong>تقطيع مستويات البت (Bit-Plane Slicing):</strong> تفكيك صورة 8-بت إلى 8 صور ثنائية منفصلة (من Bit 0 إلى Bit 7). أثبت هذا التحليل أن البتات العليا (Bit 7, 6, 5) تحتوي على كافة التفاصيل الهيكلية والمعنى البصري، بينما البتات الدنيا تمثل ضوضاء عشوائية، وهو المبدأ الأساسي في خوارزميات ضغط الصور (Image Compression).</li>
+    </ul>
+  </div>
+
+  <div class="concept-card">
+    <div class="concept-title">3. معالجة مدرج التكرار (Histogram Processing)</div>
+    <p><strong>مدرج التكرار (Histogram):</strong> تمثيل بياني يوضح عدد البكسلات \(n_k\) المقابلة لكل مستوى شدة \(r_k\). المدرج الطبيعي المعياري (Normalized Histogram) يمثل دالة الاحتمال الإحصائية:</p>
+    <div class="formula-block">$$p_r(r_k) = \frac{n_k}{M \cdot N}, \quad k = 0, 1, \dots, L-1$$</div>
+    <ul>
+      <li><strong>الصورة المعتمة (Dark image):</strong> يتركز مدرجها عند الأطراف اليسرى القريبة من الصفر.</li>
+      <li><strong>الصورة الساطعة (Bright image):</strong> يتركز مدرجها عند الأطراف اليمنى القريبة من \(L-1\).</li>
+      <li><strong>الصورة منخفضة التباين (Low contrast):</strong> مدرجها ضيق ومحشور في منتصف المدى.</li>
+      <li><strong>الصورة عالية التباين (High contrast):</strong> مدرجها واسع وموزع بانتظام على كامل النطاق <span class="ltr-span">[0, L - 1]</span>.</li>
+      <li><strong>مساواة الهيستوجرام (Histogram Equalization):</strong> تحويل تلقائي (Automatic Transformation) يعتمد على دالة التوزيع التراكمي (CDF) لإنتاج صورة ذات مدرج تكراري مسطح وموحد يمتلك أقصى تباين ممكن. التحويل يعطى بالصيغة:
+        <div class="formula-block">$$s_k = T(r_k) = (L - 1) \sum_{j=0}^k p_r(r_j) = \frac{L - 1}{MN} \sum_{j=0}^k n_j$$</div>
+      </li>
+    </ul>
+  </div>
+
+  <div class="concept-card">
+    <div class="concept-title">4. الفلاتر المكانية الخطية وغير الخطية (Spatial Filtering)</div>
+    <ul>
+      <li><strong>آلية الفلترة المكانية (Spatial Convolution & Correlation):</strong>
+        <br>- الارتباط (Correlation): تمرير قناع الفلتر \(w\) فوق الصورة وحساب مجموع حواصل الضرب المباشرة.
+        <br>- الالتفاف (Convolution): نفس العملية ولكن بعد تدوير قناع الفلتر بمقدار \(180^\circ\) حول مركزه. في الفلاتر المتماثلة، يكون الناتج متطابقاً تماماً بين العمليتين.
+      </li>
+      <li><strong>فلاتر التنعيم الخطية (Smoothing Linear Filters):</strong>
+        <br>- <em>Box Filter (Averaging):</em> جميع معاملات القناع متساوية وقيمتها 1، وتُقسم المصفوفة على مجموع العناصر (مثلاً \(1/9\) لمصفوفة \(3 \times 3\)). وظيفتها تقليل الضوضاء وإزالة التفاصيل الدقيقة، ولكنها تتسبب في طمس الحواف (Edge Blurring).
+        <br>- <em>Weighted Average / Gaussian Filter:</em> تعطي البكسل المركزي وزناً أعلى من البكسلات البعيدة، وهي متماثلة دورانياً (Isotropic) وقابلة للفصل رياضياً (Separable)، مما يوفر نعومة طبيعية جداً.
+      </li>
+      <li><strong>الفلاتر الإحصائية الترتيبية (Order-Statistic Non-linear Filters):</strong>
+        <br>- <em>Median Filter (فلتر الوسيط):</em> يرتب قيم الجوار تصاعدياً ويستبدل البكسل المركزي بالقيمة الوسطى (القيمة رقم 5 في نافذة \(3 \times 3\)). <strong>هو الحل الأمثل لإزالة ضوضاء الملح والفلفل (Impulse / Salt & Pepper Noise) مع الحفاظ التام على حدة الحواف ووضوحها</strong>.
+        <br>- <em>Max Filter:</em> يختار أعلى قيمة في الجوار؛ يستخدم لإزالة الضوضاء النقطية السوداء الفلفلية (Pepper noise).
+        <br>- <em>Min Filter:</em> يختار أقل قيمة في الجوار؛ يستخدم لإزالة الضوضاء النقطية البيضاء الملحية (Salt noise).
+      </li>
+      <li><strong>فلاتر التوضيح والمشتقات المكانية (Sharpening Spatial Filters):</strong>
+        <br>- <em>مؤثر لابلابسيان (Laplacian):</em> مؤثر تفاضلي من المشتقة الثانية، متماثل مع الدوران (Isotropic). يبرز التغيرات المفاجئة والخطوط الرفيعة ونقاط عدم الاتصال. يتم طرح ناتج اللابلاسيان من الصورة الأصلية لزيادة حدة التفاصيل:
+        <div class="formula-block">$$g(x, y) = f(x, y) - \nabla^2 f(x, y) \quad \text{(إذا كان المعامل المركزي سالباً)}$$</div>
+        <br>- <em>Unsharp Masking & Highboost Filtering:</em> خطوتها: (1) توليد نسخة مشوشة من الصورة، (2) طرح النسخة المشوشة من الأصلية لتوليد قناع الحواف \(g_{mask}\)، (3) إضافة القناع للأصلية: \(g = f + k \cdot g_{mask}\). إذا كان <span class="ltr-span">k = 1</span> يسمى Unsharp Masking، وإذا كان <span class="ltr-span">k &gt; 1</span> يسمى Highboost.
+        <br>- <em>مؤثر التدرج وسوبل (Sobel Gradient):</em> مؤثر مشتقة أولى يعتمد على متجه التدرج \(\nabla f = [\frac{\partial f}{\partial x}, \frac{\partial f}{\partial y}]^T\). يستخدم قناعين أفقي ورأسي بأوزان مركزية \(\pm 2\) لاكتشاف الحواف والحدود السميكة في الأجسام.
+      </li>
+    </ul>
+  </div>
+
+  <div class="footer">
+    DIP Master Hub | الدليل الأكاديمي الشامل للفصول 1، 2، و 3 | كلية الحاسبات والمعلومات 2026
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      if (window.renderMathInElement) {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "\\[", right: "\\]", display: true },
+            { left: "\\(", right: "\\)", display: false },
+            { left: "$", right: "$", display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    });
+  </script>
+
+</body>
+</html>

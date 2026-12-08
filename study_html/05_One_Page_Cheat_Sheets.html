@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>05 - باقة أوراق المراجعة المركزة (One-Page Cheat Sheets Pack)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <style>
+    @page { size: A4; margin: 10mm; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.45; color: #0f172a; background: #fff; direction: rtl; font-size: 11px; }
+    .sheet-header { text-align: center; border-bottom: 2px solid #0284c7; padding-bottom: 6px; margin-bottom: 10px; }
+    .sheet-header h1 { margin: 0; color: #0369a1; font-size: 18px; }
+    .sheet-header p { margin: 2px 0 0; color: #64748b; font-size: 11px; font-weight: bold; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .card { border: 1px solid #cbd5e1; border-radius: 5px; padding: 8px; margin-bottom: 8px; background: #f8fafc; }
+    .card-title { font-weight: bold; color: #0369a1; font-size: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 3px; margin-bottom: 5px; }
+    table { width: 100%; border-collapse: collapse; font-size: 10px; margin: 4px 0; }
+    th, td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: right; }
+    th { background: #e2e8f0; color: #0f172a; font-weight: bold; }
+    ul { margin: 2px 0; padding-right: 15px; }
+    li { margin-bottom: 2px; }
+    .formula-block { direction: ltr; text-align: center; font-weight: bold; color: #0284c7; background: #eff6ff; padding: 5px; border-radius: 3px; border: 1px dashed #93c5fd; margin: 5px 0; font-family: monospace; font-size: 11.5px; }
+    .katex { direction: ltr !important; unicode-bidi: isolate; }
+    .ltr-span { direction: ltr !important; unicode-bidi: isolate; display: inline-block; font-weight: 600; font-family: monospace; }
+    .page-break { page-break-after: always; }
+  </style>
+</head>
+<body>
+
+  <!-- SHEET 1: CHAPTER 1 CHEAT SHEET -->
+  <div class="sheet-header">
+    <h1>📄 ورقة المراجعة المركزة - الفصل الأول (Chapter 1 Cheat Sheet)</h1>
+    <p>Introduction to Digital Image Processing | Gonzalez & Woods (Pages 6–21)</p>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <div class="card">
+        <div class="card-title">1. تعريف الصورة ومستويات المعالجة الثلاثة</div>
+        <p><strong>Digital Image:</strong> دالة ثنائية الأبعاد \(f(x, y)\) بقيم وشدة رقمية متقطعة (Pixels).</p>
+        <ul>
+          <li><strong>Low-level:</strong> Input: Image \(\to\) Output: Image (e.g. Noise reduction, contrast enhancement).</li>
+          <li><strong>Mid-level:</strong> Input: Image \(\to\) Output: Attributes/Features (e.g. Edges, contours, segmentation, classification).</li>
+          <li><strong>High-level:</strong> Input: Attributes \(\to\) Output: Cognitive understanding & decision making (e.g. Autonomous driving).</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-title">2. خطوات معالجة الصور الرقمية (Fundamental Steps)</div>
+        <ul>
+          <li><strong>Acquisition:</strong> التقاط الصورة وتحويلها لإشارة رقمية.</li>
+          <li><strong>Enhancement:</strong> تحسين ذاتي (Subjective) لإبراز التفاصيل للعين.</li>
+          <li><strong>Restoration:</strong> استعادة موضوعية (Objective) بنموذج رياضي للتدهور.</li>
+          <li><strong>Color Processing:</strong> معالجة الألوان (RGB, CMY, HSI).</li>
+          <li><strong>Compression:</strong> تقليل حجم التخزين دون تشويه المعنى.</li>
+          <li><strong>Segmentation:</strong> فصل الأجسام عن الخلفية (من أصعب المراحل).</li>
+          <li><strong>Representation & Description:</strong> تحويل المعالم لبيانات رياضية.</li>
+          <li><strong>Recognition:</strong> تصنيف الأجسام ووسمها بأسماء وتسميات.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-title">3. الطيف الكهرومغناطيسي (EM Spectrum Summary)</div>
+        <table>
+          <tr><th>النطاق</th><th>أمثلة التطبيقات</th></tr>
+          <tr><td><strong>Gamma-Ray</strong></td><td>طب نووي، PET Scan، تفاعلات مشعة</td></tr>
+          <tr><td><strong>X-Ray</strong></td><td>أشعة الصدر، أشعة مقطعية CT، حقائب المطارات</td></tr>
+          <tr><td><strong>Ultraviolet</strong></td><td>مجهر الفلورسنت، كشف التزوير والعملات</td></tr>
+          <tr><td><strong>Visible / IR</strong></td><td>قمر لاندسات، كاميرات، رصد المحاصيل</td></tr>
+          <tr><td><strong>Microwave / Radio</strong></td><td>رادار فضائي يخترق السحب، رنين مغناطيسي MRI</td></tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">4. مكونات نظام معالجة الصور (System Components)</div>
+        <ul>
+          <li><strong>Image Sensor & Digitizer:</strong> تحسس الضوء والرقمنة.</li>
+          <li><strong>Specialized Hardware:</strong> وحدة ALU لمعالجة الصور بسرعة الفيديو.</li>
+          <li><strong>Computer:</strong> وحدة المعالجة العامة.</li>
+          <li><strong>Storage Types:</strong>
+            <br>- تخزين قصير المدى (Short-term: RAM).
+            <br>- تخزين فوري (On-line: SSD / HDD).
+            <br>- تخزين أرشيفي (Archival: Magnetic tapes / Optical discs).
+          </li>
+          <li><strong>Display & Networking:</strong> العرض ونقل الصور عبر الشبكة.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-break"></div>
+
+  <!-- SHEET 2: CHAPTER 2 CHEAT SHEET -->
+  <div class="sheet-header">
+    <h1>📄 ورقة المراجعة المركزة - الفصل الثاني (Chapter 2 Cheat Sheet)</h1>
+    <p>Digital Image Fundamentals | Gonzalez & Woods (Pages 22–44)</p>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <div class="card">
+        <div class="card-title">1. العين البشرية والإدراك البصري (Eye & Perception)</div>
+        <ul>
+          <li><strong>Cones (المخاريط):</strong> 6-7 مليون، في الـ Fovea، للرؤية النهارية الملونة الدقيقة (Photopic).</li>
+          <li><strong>Rods (العصيات):</strong> 75-150 مليون، بالأطراف، للرؤية الليلية بالأبيض والأسود والحركة (Scotopic).</li>
+          <li><strong>Mach Bands:</strong> خطوط وهمية عند حدود تباين الشدة بسبب التثبيط الجانبي.</li>
+          <li><strong>Simultaneous Contrast:</strong> إدراك الشدة يتأثر بشدة الخلفية المحيطة.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-title">2. الاستيفاء الرياضي (Interpolation Methods)</div>
+        <ul>
+          <li><strong>Nearest Neighbor:</strong> يأخذ أقرب بكسل؛ سريع جداً ولكن يسبب Blocky artifacts.</li>
+          <li><strong>Bilinear:</strong> يستخدم أقرب 4 بكسلات بالمعادلة \(v = ax+by+cxy+d\).</li>
+          <li><strong>Bicubic:</strong> يستخدم أقرب 16 بكسلاً بمعادلة تكعيبية، يحافظ على النعومة والتفاصيل.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-title">3. قوانين المسافات بين البكسلين \(p(x,y)\) و \(q(s,t)\)</div>
+        <div class="formula-block">$$D_E = \sqrt{(x - s)^2 + (y - t)^2} \quad \text{(Euclidean)}$$</div>
+        <div class="formula-block">$$D_4 = |x - s| + |y - t| \quad \text{(City Block / Manhattan)}$$</div>
+        <div class="formula-block">$$D_8 = \max(|x - s|, |y - t|) \quad \text{(Chessboard)}$$</div>
+        <p style="text-align:center; font-weight:bold;">العلاقة الدائمة في الشبكة: <span class="ltr-span">D_4 &ge; D_E &ge; D_8</span></p>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-title">4. الرقمنة وقوانين التخزين (Sampling & Storage)</div>
+        <div class="formula-block">$$\text{Sampling: Coordinates } (x, y) \implies \text{Spatial Resolution}$$</div>
+        <div class="formula-block">$$\text{Quantization: Amplitude } f \implies L = 2^k \text{ levels in } [0, L-1]$$</div>
+        <div class="formula-block">$$\text{Storage (bits)} = M \times N \times k$$</div>
+        <ul>
+          <li><strong>False Contouring:</strong> يظهر عند نقص مستويات التكميم (<span class="ltr-span">k &le; 4</span>).</li>
+          <li><strong>Dynamic Range:</strong> النسبة بين أقصى شدة قابلة للقياس إلى أدنى شدة.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-title">5. الجوار والتوصيل (Adjacency & Connectivity)</div>
+        <ul>
+          <li><strong>\(N_4(p)\):</strong> 4 جيران متعامدون \((x\pm 1, y), (x, y\pm 1)\).</li>
+          <li><strong>\(N_D(p)\):</strong> 4 جيران قطريون عند الأركان.</li>
+          <li><strong>\(N_8(p) = N_4(p) \cup N_D(p)\):</strong> جميع الجيران الثمانية.</li>
+          <li><strong>4-Adjacency:</strong> \(q \in N_4(p)\) وقيمتاهما من \(V\).</li>
+          <li><strong>8-Adjacency:</strong> \(q \in N_8(p)\) وقيمتاهما من \(V\) (مشكلتها: تعدد المسارات والغموض).</li>
+          <li><strong>m-Adjacency (المختلط):</strong> يمنع الغموض برفض الاتصال القطري إذا وجد جار مشترك من \(N_4\) قيمته في \(V\).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-break"></div>
+
+  <!-- SHEET 3: CHAPTER 3 CHEAT SHEET -->
+  <div class="sheet-header">
+    <h1>📄 ورقة المراجعة المركزة - الفصل الثالث (Chapter 3 Cheat Sheet)</h1>
+    <p>Intensity Transformations and Spatial Filtering | Gonzalez & Woods (Pages 45–92)</p>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <div class="card">
+        <div class="card-title">1. دوال تحويل الشدة النقطية (Intensity Functions)</div>
+        <ul>
+          <li><strong>Negative:</strong> 
+            <div class="formula-block">$$s = (L - 1) - r$$</div>
+            إبراز تفاصيل بيضاء في مساحات سوداء.
+          </li>
+          <li><strong>Logarithmic:</strong> 
+            <div class="formula-block">$$s = c \log(1 + r)$$</div>
+            ضغط المدى الديناميكي كطيف فورييه.
+          </li>
+          <li><strong>Power-Law / Gamma:</strong> 
+            <div class="formula-block">$$s = c \cdot r^\gamma$$</div>
+            - <span class="ltr-span">&gamma; &lt; 1</span>: تفتيح الظلال والصور المعتمة.
+            <br>- <span class="ltr-span">&gamma; &gt; 1</span>: تعتيم الصور وزيادة تباين المناطق الفاتحة.
+          </li>
+          <li><strong>Contrast Stretching:</strong> تمديد المدى الضيق لكامل <span class="ltr-span">[0, L - 1]</span>.</li>
+          <li><strong>Bit-Plane Slicing:</strong> إثبات أن البتات العليا (7, 6, 5) تحمل المعنى البصري، والدنيا تمثل ضوضاء.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-title">2. مساواة مدرج التكرار (Histogram Equalization)</div>
+        <div class="formula-block">$$p_r(r_k) = \frac{n_k}{MN}, \quad s_k = \text{round}\Big((L - 1) \sum_{j=0}^k p_r(r_j)\Big)$$</div>
+        <ul>
+          <li>تحويل تلقائي كامل لتعظيم التباين (Contrast Maximization).</li>
+          <li>ينتج توزيعاً تراكمياً خطياً ومدرجاً مسطحاً وموحداً تقريباً.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="card-title">3. الفلاتر المكانية للتنعيم (Smoothing Filters)</div>
+        <ul>
+          <li><strong>Box Filter (Average):</strong> قناع متساوي المعاملات؛ يزيل الضوضاء ولكن يطمس الحواف (Edge Blurring).</li>
+          <li><strong>Gaussian Filter:</strong> فلتر وزني متماثل دورانياً وقابل للفصل، يمنح نعومة ممتازة.</li>
+          <li><strong>Median Filter (الوسيط):</strong> فلتر غير خطي يرتب القيم ويأخذ القيمة الوسطى؛ <strong>الأفضل بلا منازع لإزالة ضوضاء الملح والفلفل (Salt & Pepper Noise) مع الحفاظ على حدة الحواف</strong>.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-title">4. فلاتر التوضيح والمشتقات (Sharpening Filters)</div>
+        <ul>
+          <li><strong>Laplacian:</strong> مؤثر مشتقة ثانية متماثل (Isotropic) بمركز سالباً (-4 أو -8) لإبراز التفاصيل الدقيقة:
+            <div class="formula-block">$$g(x,y) = f(x,y) - \nabla^2 f(x,y)$$</div>
+          </li>
+          <li><strong>Unsharp Masking & Highboost:</strong>
+            <div class="formula-block">$$g(x,y) = f(x,y) + k \cdot g_{mask}(x,y)$$</div>
+            حيث <span class="ltr-span">k = 1</span> تعطي Unsharp Masking و <span class="ltr-span">k &gt; 1</span> تعطي Highboost.
+          </li>
+          <li><strong>Sobel Gradient:</strong> مشتقة أولى بقناعين متعامدين بأوزان مركزية \(\pm 2\) لاكتشاف الحواف السميكة والتدرج.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer" style="margin-top: 10px;">
+    DIP Master Hub | ورقة القوانين والمفاهيم المركزة للامتحان | بالتوفيق لجميع الطلاب
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      if (window.renderMathInElement) {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "\\[", right: "\\]", display: true },
+            { left: "\\(", right: "\\)", display: false },
+            { left: "$", right: "$", display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    });
+  </script>
+
+</body>
+</html>

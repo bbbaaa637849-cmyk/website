@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" translate="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="google" content="notranslate">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0b1220">
+  <title>DIP Master Hub | منصة معالجة الصور الرقمية التفاعلية (Chapters 1–6)</title>
+
+  <!-- Google Fonts: Cairo (Arabic), Inter (English), JetBrains Mono (Code/Math) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- KaTeX for Textbook Mathematical Formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/copy-tex.min.js"></script>
+
+  <!-- GunDB Real-Time Decentralized Cloud Sync (Handles 50+ Concurrent Students Seamlessly) -->
+  <script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
+
+  <!-- Tesseract.js Client-Side OCR for AI Agent Image Reading -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <!-- Custom Platform Styles -->
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/mobile.css">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/agent-chat.css">
+</head>
+<body>
+
+  <!-- ==================== TOP STICKY NAVBAR ==================== -->
+  <header class="top-navbar">
+    <div class="navbar-inner">
+      <div class="brand-box" onclick="DIPApp.switchTab('study')" style="cursor:pointer">
+        <div class="brand-logo">
+          <i class="fa-solid fa-layer-group"></i>
+        </div>
+        <div class="brand-titles">
+          <h1>DIP Master Hub 🔥</h1>
+          <span>Digital Image Processing — Final (Ch 1–6) • Dr. Mohammed Elmogy</span>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="desktop-nav-links">
+        <button class="nav-btn active" data-tab="study" onclick="DIPApp.switchTab('study')">
+          <i class="fa-solid fa-book-open"></i> الشباتر
+        </button>
+        <button class="nav-btn" data-tab="exams" onclick="DIPApp.switchTab('exams')">
+          <i class="fa-solid fa-file-pen"></i> الاختبارات
+        </button>
+        <button class="nav-btn" data-tab="essays" onclick="DIPApp.switchTab('essays')">
+          <i class="fa-solid fa-pen-nib"></i> المقالي المتوقع (Essays)
+        </button>
+        <button class="nav-btn" data-tab="agent" onclick="DIPApp.switchTab('agent')">
+          <i class="fa-solid fa-robot"></i> البروفيسور AI
+        </button>
+        <button class="nav-btn" data-tab="arena" onclick="DIPApp.switchTab('arena')">
+          <i class="fa-solid fa-trophy"></i> ساحة التنافس
+        </button>
+        <button class="nav-btn" data-tab="dashboard" onclick="DIPApp.switchTab('dashboard')">
+          <i class="fa-solid fa-user-astronaut"></i> حالتي
+        </button>
+      </nav>
+
+      <!-- Right Controls: Instant Language Mode + Student Device ID + Theme -->
+      <div class="header-right-tools">
+        <div class="lang-switcher-pill" title="تغيير لغة العرض والترجمة اللحظية">
+          <button class="lang-mode-btn active" data-lang="bilingual" onclick="DIPApp.setLanguageMode('bilingual')">🇪🇬🇬🇧 ذكي</button>
+          <button class="lang-mode-btn" data-lang="ar" onclick="DIPApp.setLanguageMode('ar')">🇪🇬 ترجمة فورية</button>
+          <button class="lang-mode-btn" data-lang="en" onclick="DIPApp.setLanguageMode('en')">🇬🇧 EN</button>
+        </div>
+
+        <div class="student-id-pill" onclick="DIPApp.openIdentityModal()" title="هويتك التلقائية المحفوظة على هذا الجهاز — اضغط للإدارة">
+          <i class="fa-solid fa-fingerprint"></i>
+          <code id="header-student-id" dir="ltr">DIP-0000</code>
+          <span class="xp-tag" id="header-student-xp">120 XP</span>
+        </div>
+
+        <div class="reader-size-ctrl" title="حجم خط القراءة">
+          <button type="button" class="reader-btn" data-reader-dec onclick="DIPReader.step(-1)" aria-label="تصغير الخط">A-</button>
+          <span class="reader-label" data-reader-label>100%</span>
+          <button type="button" class="reader-btn" data-reader-inc onclick="DIPReader.step(1)" aria-label="تكبير الخط">A+</button>
+        </div>
+
+        <button class="icon-circle-btn" id="theme-toggle-btn" onclick="DIPApp.toggleTheme()" title="المظهر: الثيمات والخطوط" aria-label="المظهر: الثيمات والخطوط">
+          <i class="fa-solid fa-palette"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="main-container">
+
+    <!-- TAB 1: INTERACTIVE STUDY HUB (CHAPTERS 1–6 + SUMMARIES + LABS + PDF PAGES) -->
+    <section id="tab-study" class="tab-section active">
+      <div id="study-hub-root"></div>
+    </section>
+
+    <!-- TAB 2: SMART EXAM CENTER & CUSTOM QUIZ GENERATOR -->
+    <section id="tab-exams" class="tab-section">
+      <div id="exams-center-root"></div>
+    </section>
+
+    <!-- TAB 2b: PREDICTED ESSAYS (CH4–6, DR. ELMOGY) -->
+    <section id="tab-essays" class="tab-section">
+      <div id="essays-hub-root"></div>
+    </section>
+
+    <!-- TAB 3: AI PROFESSOR AGENT (TEXT + IMAGE + PERMANENT MEMORY) -->
+    <section id="tab-agent" class="tab-section">
+      <div class="agent-layout">
+        <!-- Agent Sidebar: Capabilities, Memory Status & Quick Questions -->
+        <div class="agent-drawer-backdrop" onclick="DIPAgentUI.toggleSidebar(false)"></div>
+        <aside class="agent-sidebar" id="agent-sidebar" aria-label="محادثاتك وذاكرة البروفيسور">
+          <div class="agent-drawer-head">
+            <strong><i class="fa-solid fa-robot"></i> البروفيسور الذكي</strong>
+            <button type="button" class="icon-circle-btn" onclick="DIPAgentUI.toggleSidebar(false)" aria-label="إخفاء اللوحة" title="إخفاء اللوحة"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+
+          <button type="button" class="btn-primary agent-newchat-btn" onclick="DIPAgentUI.newChat()">
+            <i class="fa-solid fa-pen-to-square"></i> محادثة جديدة
+          </button>
+
+          <section class="agent-side-section" aria-labelledby="agent-conv-title">
+            <h4 id="agent-conv-title" class="agent-side-title"><i class="fa-regular fa-comments"></i> محادثاتك <span class="agent-side-count" id="agent-conv-count"></span></h4>
+            <div id="agent-archive-list" class="agent-archive-list agent-conv-list"></div>
+          </section>
+
+          <section class="agent-side-section" aria-labelledby="agent-mem-title">
+            <h4 id="agent-mem-title" class="agent-side-title"><i class="fa-solid fa-brain"></i> ذاكرة البروفيسور <span class="agent-side-count" id="agent-mem-count"></span></h4>
+            <p class="agent-side-hint">بيفتكر معلوماتك (اسمك، الحاجات اللي بتلخبطك، طريقة الشرح اللي بتحبها) في كل المحادثات. قوله «افتكر إن ...» أو ضيفها هنا.</p>
+            <div id="agent-memory-list" class="agent-memory-list"></div>
+            <form class="agent-memory-add" onsubmit="DIPAgentUI.addMemoryFromInput(event)">
+              <input type="text" id="agent-memory-input" class="form-input" maxlength="200" placeholder="مثلاً: بتلخبط في Fourier" aria-label="معلومة جديدة للذاكرة" dir="auto">
+              <button type="submit" class="agent-tool-btn" aria-label="ضيف للذاكرة" title="ضيف للذاكرة"><i class="fa-solid fa-plus"></i></button>
+            </form>
+            <div class="agent-memory-tools">
+              <label class="agent-switch"><input type="checkbox" id="agent-memory-toggle" onchange="DIPAgentUI.setMemoryEnabled(this.checked)" checked> <span>الذاكرة شغالة</span></label>
+              <button type="button" class="agent-link-btn" onclick="DIPAgentUI.clearMemory()"><i class="fa-regular fa-trash-can"></i> امسحها كلها</button>
+            </div>
+          </section>
+
+          <section class="agent-side-section agent-side-about">
+            <p class="agent-side-hint"><i class="fa-solid fa-book-open"></i> فاهم مذكرة د. الموجي كلها (6 شباتر، صـ 6–201)، بصمته في الأسئلة والفخاخ، ويحل صور الأسئلة.</p>
+            <span class="badge badge-emerald" id="agent-memory-count">الذاكرة الدائمة نشطة ✅</span>
+          </section>
+        </aside>
+
+        <!-- Main Chat Box -->
+        <div class="agent-chat-card glass-card">
+          <div class="agent-chat-header">
+            <div class="agent-head-main">
+              <button type="button" class="agent-tool-btn" id="agent-sidebar-toggle" onclick="DIPAgentUI.toggleSidebar()" aria-label="إظهار/إخفاء اللوحة الجانبية" title="اللوحة الجانبية: الأسئلة السريعة والمحادثات السابقة">
+                <i class="fa-solid fa-table-columns"></i>
+              </button>
+              <div class="brand-logo agent-head-logo"><i class="fa-solid fa-robot"></i></div>
+              <div class="agent-head-titles">
+                <h4>DIP Master Agent</h4>
+                <small class="text-muted">اكتب سؤالك، أو ارفع/الصق (Ctrl+V) صورة سؤال</small>
+              </div>
+            </div>
+            <div class="agent-head-tools">
+              <button type="button" class="agent-tool-btn" onclick="DIPAgentUI.newChat()" title="محادثة جديدة (القديمة بتتحفظ)">
+                <i class="fa-solid fa-pen-to-square"></i><span class="tool-label">محادثة جديدة</span>
+              </button>
+              <div class="agent-menu-wrap">
+                <button type="button" class="agent-tool-btn" onclick="DIPAgentUI.toggleMenu('agent-export-menu', this)" aria-haspopup="true" aria-expanded="false" title="تصدير أو حفظ المحادثة">
+                  <i class="fa-solid fa-file-export"></i><span class="tool-label">تصدير</span>
+                </button>
+                <div class="agent-menu" id="agent-export-menu" role="menu" hidden>
+                  <button type="button" role="menuitem" onclick="DIPAgentUI.copyConversation()"><i class="fa-regular fa-copy"></i> نسخ المحادثة كلها</button>
+                  <button type="button" role="menuitem" onclick="DIPAgentUI.downloadConversation('md')"><i class="fa-brands fa-markdown"></i> تحميل المحادثة ‎.md</button>
+                  <button type="button" role="menuitem" onclick="DIPAgentUI.downloadConversation('txt')"><i class="fa-regular fa-file-lines"></i> تحميل المحادثة ‎.txt</button>
+                  <button type="button" role="menuitem" onclick="DIPAgentUI.printConversation()"><i class="fa-solid fa-print"></i> طباعة / حفظ PDF</button>
+                  <button type="button" role="menuitem" onclick="DIPAgentUI.archiveCurrent(true)"><i class="fa-regular fa-bookmark"></i> احفظ نسخة في المحادثات السابقة</button>
+                </div>
+              </div>
+              <label class="agent-tool-btn agent-attach-head" title="إرفاق صورة سؤال / مسألة">
+                <i class="fa-solid fa-camera"></i><span class="tool-label">صورة</span>
+                <input type="file" accept="image/*" style="display:none" onchange="DIPAgent.handleImageInput(event)">
+              </label>
+              <button type="button" class="agent-tool-btn" id="agent-focus-btn" onclick="DIPAgentUI.toggleFocus()" title="ملء الشاشة" aria-label="ملء الشاشة">
+                <i class="fa-solid fa-expand"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="agent-messages-wrap">
+            <div id="agent-messages-list" class="agent-messages-list" aria-live="polite"></div>
+            <button type="button" class="agent-scroll-down" id="agent-scroll-down" onclick="DIPAgent.scrollToBottom(true)" aria-label="النزول لآخر رسالة" hidden>
+              <i class="fa-solid fa-arrow-down"></i> آخر رسالة
+            </button>
+          </div>
+
+          <div id="agent-typing-indicator" class="agent-typing-box" style="display:none;">
+            <i class="fa-solid fa-circle-notch fa-spin"></i>
+            <span class="typing-text">جاري تجهيز الشرح...</span>
+          </div>
+
+          <div id="agent-image-preview" class="agent-image-preview-bar" style="display:none;"></div>
+
+          <div class="agent-input-bar">
+            <label class="icon-circle-btn agent-attach-btn" title="رفع صورة سؤال أو التقاط صورة بالكاميرا">
+              <i class="fa-solid fa-image"></i>
+              <input type="file" accept="image/*" style="display:none" onchange="DIPAgent.handleImageInput(event)">
+            </label>
+            <textarea id="agent-chat-input" class="form-input agent-textarea" rows="1" enterkeyhint="send" dir="auto" placeholder="اسأل البروفيسور في أي حاجة في الـ 6 شباتر... (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea>
+            <div class="agent-quick-wrap">
+              <button type="button" class="agent-quick-btn" id="agent-quick-btn" onclick="DIPAgentUI.toggleQuickMenu()" aria-haspopup="true" aria-expanded="false" aria-controls="agent-quick-menu" title="طلبات سريعة">
+                <i class="fa-solid fa-bolt"></i>
+              </button>
+              <div class="agent-quick-menu" id="agent-quick-menu" role="menu" hidden></div>
+            </div>
+            <button type="button" class="btn-primary agent-send-btn" id="agent-send-btn" onclick="DIPAgentUI.onSendClick()" aria-label="إرسال">
+              <i class="fa-solid fa-paper-plane"></i> <span class="send-label">إرسال</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ANONYMOUS COMPETITIVE ARENA (50+ STUDENTS) -->
+    <section id="tab-arena" class="tab-section">
+      <div id="arena-stage-container"></div>
+    </section>
+
+    <!-- TAB 5: STUDENT STATUS DASHBOARD -->
+    <section id="tab-dashboard" class="tab-section">
+      <div id="student-dashboard-root"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
+  <nav class="mobile-bottom-nav">
+    <button class="mob-nav-item active" data-tab="study" onclick="DIPApp.switchTab('study')">
+      <i class="fa-solid fa-book-open"></i>
+      <span>الشباتر</span>
+    </button>
+    <button class="mob-nav-item" data-tab="exams" onclick="DIPApp.switchTab('exams')">
+      <i class="fa-solid fa-file-pen"></i>
+      <span>اختبارات</span>
+    </button>
+    <button class="mob-nav-item" data-tab="essays" onclick="DIPApp.switchTab('essays')">
+      <i class="fa-solid fa-pen-nib"></i>
+      <span>المقالي</span>
+    </button>
+    <button class="mob-nav-item" data-tab="agent" onclick="DIPApp.switchTab('agent')">
+      <i class="fa-solid fa-robot"></i>
+      <span>البروفيسور</span>
+    </button>
+    <button class="mob-nav-item" data-tab="arena" onclick="DIPApp.switchTab('arena')">
+      <i class="fa-solid fa-trophy"></i>
+      <span>التنافس</span>
+    </button>
+    <button class="mob-nav-item" data-tab="dashboard" onclick="DIPApp.switchTab('dashboard')">
+      <i class="fa-solid fa-user-astronaut"></i>
+      <span>حالتي</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODAL 1: ORIGINAL TEXTBOOK PAGE VIEWER ==================== -->
+  <div id="page-viewer-modal" class="lightbox-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="modal-page-title">
+    <div class="lb-topbar">
+      <button class="lb-btn" onclick="DIPApp.closePageModal()" aria-label="إغلاق"><i class="fa-solid fa-xmark"></i></button>
+      <strong id="modal-page-title" dir="ltr">Page</strong>
+      <div class="lb-zoom-group" dir="ltr">
+        <button class="lb-btn" onclick="DIPLightbox.zoomBy(-0.5)" aria-label="تصغير"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+        <span id="lb-zoom-label">100%</span>
+        <button class="lb-btn" onclick="DIPLightbox.zoomBy(0.5)" aria-label="تكبير"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+        <button class="lb-btn" onclick="DIPLightbox.reset()" aria-label="ملء العرض"><i class="fa-solid fa-expand"></i></button>
+      </div>
+    </div>
+    <div class="lb-stage" id="lb-stage">
+      <img id="modal-page-img" src="" alt="Textbook page" draggable="false">
+    </div>
+    <div class="lb-bottombar">
+      <button class="lb-nav" onclick="DIPApp.stepModalPage(-1)"><i class="fa-solid fa-chevron-right"></i> السابقة</button>
+      <button class="lb-ask" onclick="DIPApp.askAgentAboutPage(DIPApp.modalCurrentPage || 6)"><i class="fa-solid fa-robot"></i> اشرحها</button>
+      <button class="lb-nav" onclick="DIPApp.stepModalPage(1)">التالية <i class="fa-solid fa-chevron-left"></i></button>
+    </div>
+    <p class="lb-hint">قرّب بصباعين أو دبل كليك • اسحب يمين/شمال للصفحة اللي بعدها</p>
+  </div>
+
+  <!-- ==================== MODAL 2: STUDENT ANONYMOUS ID & DEVICE SYNC ==================== -->
+  <div id="identity-modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this) DIPApp.closeIdentityModal()">
+    <div class="modal-box glass-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3><i class="fa-solid fa-id-card-clip"></i> هويتك التلقائية على الجهاز (Anonymous English ID)</h3>
+        <button class="btn-secondary btn-sm" onclick="DIPApp.closeIdentityModal()"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-muted" style="font-size:0.88rem; margin-bottom:14px;">
+        بمجرد دخولك الموقع، تم تسجيل جهازك تلقائياً بـ ID إنجليزي مجهول لحفظ كل تقدمك، درجاتك، ومحادثاتك مع البروفيسور الذكي وللمشاركة في الاختبارات التنافسية بخصوصية تامة.
+      </p>
+
+      <div style="margin-bottom:14px;">
+        <label style="font-weight:700; font-size:0.86rem;">الـ Anonymous ID الخاص بك (بالحروف الإنجليزية والأرقام فقط):</label>
+        <div style="display:flex; gap:8px; margin-top:6px;">
+          <input type="text" id="custom-anon-id-input" class="form-input" dir="ltr" placeholder="DIP-7F4A">
+          <button class="btn-primary" onclick="DIPApp.updateCustomAnonId()">حفظ الـ ID</button>
+        </div>
+      </div>
+
+      <hr class="subtle-divider">
+
+      <div style="margin-bottom:14px;">
+        <label style="font-weight:700; font-size:0.86rem;">كود النسخ الاحتياطي لحسابك (لنقل تقدمك بين الموبايل والكمبيوتر):</label>
+        <textarea id="identity-backup-json" class="form-input" rows="2" dir="ltr" readonly style="margin-top:6px; font-size:0.75rem;"></textarea>
+      </div>
+
+      <div>
+        <label style="font-weight:700; font-size:0.86rem;">استعادة حساب من جهاز آخر (الصق الكود هنا):</label>
+        <div style="display:flex; gap:8px; margin-top:6px;">
+          <input type="text" id="restore-profile-code-input" class="form-input" dir="ltr" placeholder="الصق كود النسخ الاحتياطي هنا...">
+          <button class="btn-emerald" onclick="DIPApp.restoreProfileFromCode()">استعادة</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCRIPTS ==================== -->
+  <script src="js/data-textbook-rag.js"></script>
+  <script src="js/data-textbook-rag-ch456.js"></script>
+  <script src="js/data-chapters.js"></script>
+  <script src="js/data-questions.js"></script>
+  <script src="js/data-quiz1-real.js"></script>
+  <script src="js/data-essays.js"></script>
+  <script src="js/labs.js"></script>
+  <script src="js/agent.js"></script>
+  <script src="js/arena.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/mobile-ux.js"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/agent-ui.js"></script>
+</body>
+</html>

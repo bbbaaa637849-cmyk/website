@@ -1,0 +1,566 @@
+/* ==========================================================================
+   DIP MASTER HUB — MOBILE-FIRST READING LAYER
+   Loaded after styles.css. Tuned for 360–430px phones, keeps desktop intact.
+   Sections: 1 base & overflow · 2 typography · 3 header & reader size · 4 bottom nav
+             5 touch targets · 6 scrollers · 7 study · 8 essays · 9 exams · 10 agent
+             11 lightbox · 12 tables & math · 13 motion
+   ========================================================================== */
+
+/* ---------- 1. BASE, COLORS & ZERO HORIZONTAL OVERFLOW ---------- */
+:root {
+  --reader-scale: 1;
+  --nav-h: 62px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --app-vh: 100dvh;
+  /* calmer dark palette: less pure white, softer background */
+  --bg-primary: #0b1220;
+  --text-primary: #e6ebf2;
+  --text-secondary: #c2cad6;
+  --text-muted: #8f9bb0;
+}
+body.light-theme {
+  --bg-primary: #f4f5f7;
+  --text-primary: #1f2937;
+  --text-secondary: #374151;
+  --text-muted: #6b7280;
+}
+
+html {
+  font-size: calc(16px * var(--reader-scale));
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+@supports (overflow: clip) {
+  html, body { overflow-x: clip; }
+}
+body { max-width: 100vw; }
+
+img, video, canvas, svg { max-width: 100%; }
+.main-container, .tab-section, .glass-card, .essays-main, .essays-list, .agent-chat-card { min-width: 0; }
+p, li, td, th, h1, h2, h3, h4, h5, .badge, .btn-chip { overflow-wrap: break-word; }
+pre, code { overflow-wrap: anywhere; }
+
+/* ---------- 2. TYPOGRAPHY & BIDI ---------- */
+body { line-height: 1.85; }
+[dir="ltr"], .essay-answer-content, .essay-question, .rq-en, .quiz-q-en, .opt-en-line, .opt-en,
+.chapter-overview-en, .textbook-english-box, .tb-ocr-pre, .trap-item, code, pre {
+  line-height: 1.6;
+}
+code, kbd, .katex, [dir="ltr"] { unicode-bidi: isolate; }
+[dir="auto"] { unicode-bidi: isolate; }
+.study-paragraph, .essay-answer-content p, .chat-bubble p { margin-bottom: 0.75em; }
+.essay-answer-content li + li, .sec-content-blocks li + li, .exam-tips-box li + li { margin-top: 0.35em; }
+.essay-answer-content ul ul, .essay-answer-content ol ul { margin-top: 0.35em; }
+
+/* ---------- 3. HEADER & READER SIZE CONTROL ---------- */
+.reader-size-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: rgba(148, 163, 184, 0.08);
+  border: 1px solid var(--border-glass);
+  border-radius: 10px;
+  padding: 2px;
+  direction: ltr;
+}
+.reader-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  min-width: 36px;
+  height: 34px;
+  border-radius: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.reader-btn:hover:not(:disabled) { background: rgba(99, 102, 241, 0.18); }
+.reader-btn:disabled { opacity: 0.35; cursor: default; }
+.reader-label { font-size: 11px; color: var(--text-muted); min-width: 34px; text-align: center; font-weight: 700; }
+
+/* floating reading-size control (phones, after scrolling past the header) */
+.reader-fab {
+  position: fixed;
+  inset-inline-start: 10px;
+  bottom: calc(var(--nav-h) + var(--safe-b) + 12px);
+  z-index: 110;
+  display: none;
+  background: var(--bg-secondary);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  opacity: 0.92;
+}
+@media (max-width: 768px) {
+  body.page-scrolled .reader-fab { display: inline-flex; }
+  body[data-tab="agent"] .reader-fab, body.lb-open .reader-fab, body.essay-sheet-open .reader-fab, body.kb-open .reader-fab { display: none; }
+}
+
+.link-btn {
+  border: none; background: none; color: #818cf8; font-family: inherit; font-weight: 700;
+  font-size: 0.82rem; cursor: pointer; padding: 6px 4px; text-decoration: underline;
+}
+
+/* ---------- 4. BOTTOM NAVIGATION (APP STYLE) ---------- */
+.mobile-bottom-nav {
+  padding: 4px 4px calc(4px + var(--safe-b));
+  gap: 2px;
+}
+.mob-nav-item {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 2px;
+  font-size: 11px;
+  justify-content: center;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  position: relative;
+}
+.mob-nav-item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; font-size: 11px; }
+.mob-nav-item i { font-size: 19px; }
+.mob-nav-item.active { color: #a5b4fc; }
+.mob-nav-item.active::before {
+  content: "";
+  position: absolute;
+  top: 2px; left: 50%;
+  width: 44px; height: 30px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.18);
+  z-index: -1;
+}
+body.light-theme .mob-nav-item.active { color: var(--accent-indigo); }
+
+/* ---------- 5. TOUCH TARGETS ---------- */
+button, a, label, summary, select, [onclick] { touch-action: manipulation; }
+
+@media (max-width: 1024px), (pointer: coarse) {
+  .btn-primary, .btn-secondary, .btn-emerald, .subnav-btn, .accordion-toggle-btn, .icon-circle-btn,
+  .lb-btn, .lb-nav, .lb-ask, .quiz-footer-nav button {
+    min-height: 44px;
+  }
+  .btn-chip { min-height: 40px; padding: 8px 14px; }
+  .btn-sm { min-height: 42px; }
+  .icon-circle-btn { min-width: 44px; }
+  .btn-row { gap: 10px; }
+  .quiz-opt-card { min-height: 52px; }
+}
+
+/* ---------- 6. HORIZONTAL SCROLLERS (chips, tabs, page jumper) ---------- */
+.chip-scroller { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (max-width: 1024px) {
+  .chip-scroller, .quick-prompt-chips, .subnav-buttons, .tb-pages-jumper, .quiz-top-actions,
+  .chapters-nav-grid, .lab-tabs-bar, .agent-quick-chips {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .chip-scroller::-webkit-scrollbar, .quick-prompt-chips::-webkit-scrollbar, .subnav-buttons::-webkit-scrollbar,
+  .tb-pages-jumper::-webkit-scrollbar, .quiz-top-actions::-webkit-scrollbar, .chapters-nav-grid::-webkit-scrollbar,
+  .lab-tabs-bar::-webkit-scrollbar, .agent-quick-chips::-webkit-scrollbar { display: none; }
+  .chip-scroller > *, .quick-prompt-chips > *, .subnav-buttons > *, .tb-pages-jumper > *, .quiz-top-actions > *,
+  .lab-tabs-bar > *, .agent-quick-chips > * {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    white-space: nowrap;
+  }
+  .quick-prompt-chips > span { align-self: center; }
+}
+
+/* ---------- 7. LAYOUT, CARDS & STUDY HUB (PHONES) ---------- */
+@media (max-width: 768px) {
+  body { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 14px); }
+
+  /* compact header that scrolls away (bottom nav handles navigation) */
+  .top-navbar { position: relative; padding: 8px 10px; }
+  .navbar-inner { gap: 8px; flex-wrap: wrap; }
+  .brand-box { gap: 8px; flex: 1 1 auto; min-width: 0; }
+  .brand-logo { width: 36px; height: 36px; font-size: 16px; border-radius: 10px; }
+  .brand-titles h1 { font-size: 16px; }
+  .brand-titles span { display: none; }
+  .header-right-tools {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-start;
+  }
+  .header-right-tools > * { flex: 0 0 auto; }
+  .header-right-tools .reader-size-ctrl { order: -3; }
+  .header-right-tools #theme-toggle-btn { order: -2; }
+  .header-right-tools .student-id-pill { order: -1; }
+  .header-right-tools .lang-switcher-pill { order: 0; }
+  .lang-mode-btn { font-size: 12px; padding: 6px 8px; min-height: 34px; }
+  .student-id-pill { padding: 4px 8px; }
+  .student-id-pill code { font-size: 12px; }
+  .xp-tag { font-size: 11px; }
+  .icon-circle-btn { width: 40px; height: 40px; min-height: 40px; min-width: 40px; }
+
+  .main-container { margin: 10px auto; padding: 0 10px; }
+  .glass-card { padding: 13px; border-radius: 14px; }
+  h2 { font-size: 1.15rem; line-height: 1.5; }
+  h3 { font-size: 1.02rem; line-height: 1.5; }
+
+  .form-input, .form-select, input[type="text"], input[type="search"], select, textarea { font-size: 16px; }
+
+  /* chapter cards become a swipeable strip instead of 6 stacked cards */
+  .chapters-nav-grid { gap: 10px; padding: 2px 2px 8px; margin-bottom: 10px; }
+  .chapters-nav-grid > .chapter-select-card { flex: 0 0 72%; scroll-snap-align: center; padding: 12px; }
+  .chapter-select-card h4 { font-size: 0.95rem; }
+  .ch-en-sub { display: none; }
+
+  .study-subnav { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px; padding: 10px; }
+  .study-subnav > * { min-width: 0; max-width: 100%; }
+  .subnav-buttons { gap: 6px; }
+  .subnav-btn { font-size: 0.82rem; padding: 8px 12px; }
+  .subnav-actions .btn-primary { width: 100%; }
+
+  .chapter-hero-banner .hero-banner-top { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .sec-accordion-header { padding: 12px; }
+  .sec-accordion-body { padding: 0 12px 12px; }
+  .sec-header-btns { flex-wrap: wrap; }
+  .textbook-english-box, .exam-tips-box, .sec-summary-callout { padding: 12px; }
+  .formulas-grid, .golden-points-grid, .labs-grid, .studio-layout, .tb-split-view, .dash-two-cols, .exam-filters-grid, .arena-controls-grid, .arena-options-grid { grid-template-columns: minmax(0, 1fr); }
+  .formula-card, .golden-point-item, .lab-card, .kpi-card { min-width: 0; }
+  .formula-card { padding: 12px; }
+
+  .tb-viewer-controls { gap: 8px; }
+  .tb-viewer-controls .btn-sm { padding: 8px 10px; }
+  .tb-page-indicator { font-size: 0.8rem; text-align: center; }
+  .tb-ocr-pre { max-height: 55vh; font-size: 13px; }
+  .page-thumb-item { flex-basis: 84px; }
+
+  .dashboard-hero, .dash-id-section { flex-direction: column; align-items: flex-start; }
+  .dash-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpi-card { padding: 12px; gap: 8px; }
+
+  .modal-box { max-height: 88dvh; padding: 14px; }
+}
+.tb-image-pane img.zoomable-page { cursor: zoom-in; display: block; }
+.tb-zoom-hint { display: block; text-align: center; margin-top: 6px; font-size: 0.75rem; }
+
+/* ---------- 8. ESSAYS TAB ---------- */
+.essays-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.essays-search { position: relative; flex: 1 1 240px; min-width: 0; }
+.essays-search i { position: absolute; top: 50%; inset-inline-start: 12px; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+.essays-search .form-input { padding-inline-start: 36px; min-height: 44px; width: 100%; }
+.essays-tool-btn { min-height: 44px; }
+.essays-tool-btn .tool-count {
+  background: var(--accent-indigo); color: #fff; border-radius: 999px;
+  font-size: 11px; min-width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px;
+}
+.essays-tool-btn.has-active { border-color: var(--accent-indigo); }
+.essays-active-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; font-size: 0.85rem; }
+.essays-hero-count { white-space: nowrap; }
+
+.sheet-backdrop, .sheet-handle-row { display: none; }
+
+/* desktop: filters always visible, toggle + DNA buttons not needed, aside stays a sidebar */
+@media (min-width: 1025px) {
+  .essays-toolbar .essays-tool-btn { display: none; }
+  .essays-filters { display: flex !important; }
+}
+
+/* tablets & phones: collapsible filters + bottom-sheet professor DNA */
+@media (max-width: 1024px) {
+  .essays-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: var(--bg-primary);
+    padding: 8px 0;
+    margin: 0;
+  }
+  .essays-search { flex-basis: 100%; }
+  .essays-tool-btn { flex: 1 1 0; justify-content: center; }
+
+  .essays-filters { display: none; }
+  .essays-filters.is-open { display: flex; animation: essayReveal 0.22s ease; }
+  .essay-filter-row { flex-wrap: nowrap; align-items: center; }
+  .essay-filter-row > span:first-child { min-width: auto; flex: 0 0 auto; font-size: 0.8rem; }
+  .essay-filter-row .chip-scroller { flex: 1 1 auto; min-width: 0; }
+
+  .essays-aside {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    top: auto;
+    z-index: 300;
+    max-height: 82dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--bg-secondary);
+    border-radius: 18px 18px 0 0;
+    border-top: 1px solid var(--border-glass);
+    box-shadow: 0 -20px 40px rgba(0, 0, 0, 0.45);
+    padding: 0 12px calc(16px + var(--safe-b));
+    transform: translateY(105%);
+    transition: transform 0.28s ease;
+    visibility: hidden;
+    gap: 12px;
+  }
+  body.essay-sheet-open .essays-aside { transform: translateY(0); visibility: visible; }
+  .essays-aside .glass-card { box-shadow: none; }
+  .sheet-handle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 2;
+    background: var(--bg-secondary);
+    padding: 10px 0 8px;
+  }
+  .sheet-handle { width: 42px; height: 5px; border-radius: 99px; background: var(--border-glass); margin-inline-start: auto; margin-inline-end: auto; }
+  .sheet-close-btn { position: absolute; inset-inline-end: 0; }
+  .sheet-backdrop {
+    display: block;
+    position: fixed; inset: 0;
+    z-index: 290;
+    background: rgba(3, 6, 12, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  body.essay-sheet-open .sheet-backdrop { opacity: 1; pointer-events: auto; }
+  body.essay-sheet-open { overflow: hidden; }
+}
+
+@media (max-width: 768px) {
+  .essays-hero { padding: 12px; margin-bottom: 6px; }
+  .essays-hero h2 { font-size: 1.05rem; margin: 6px 0 2px; }
+  .essays-hero-sub { font-size: 0.82rem; line-height: 1.6; }
+  .essays-tool-btn { font-size: 0.8rem; padding: 8px 10px; }
+  .essays-list { gap: 12px; }
+  .essay-card { padding: 13px; border-right-width: 3px; }
+  .essay-card-top { gap: 5px; margin-bottom: 8px; }
+  .essay-card-top .badge { font-size: 0.7rem; padding: 3px 8px; }
+  .essay-question { font-size: 1rem; }
+  .essay-why { font-size: 0.86rem; padding: 8px 10px; }
+  .essay-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .essay-actions .essay-toggle-btn { grid-column: 1 / -1; width: 100%; }
+  .essay-actions .btn-secondary, .essay-actions .btn-chip { justify-content: center; width: 100%; font-size: 0.8rem; }
+  .essay-answer-body { font-size: 0.96rem; }
+}
+
+.essay-answer-footer {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-glass);
+}
+.essay-answer-footer > * { flex: 1 1 140px; justify-content: center; }
+.essay-card.is-open .essay-answer-body { animation: essayReveal 0.28s ease; }
+@keyframes essayReveal {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- 9. EXAMS TAB ---------- */
+.exam-settings-details { margin-top: 4px; }
+.exam-settings-details > summary {
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 0.9rem;
+  padding: 10px 4px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  color: var(--text-secondary);
+}
+.exam-settings-details > summary::-webkit-details-marker { display: none; }
+.exam-settings-details > summary::after { content: "▾"; margin-inline-start: auto; transition: transform 0.2s; }
+.exam-settings-details[open] > summary::after { transform: rotate(180deg); }
+
+@media (max-width: 768px) {
+  .builder-header h2 { font-size: 1.02rem; }
+  .builder-header p { font-size: 0.82rem; }
+  .nl-quiz-bar { flex-wrap: wrap; padding: 8px; gap: 8px; }
+  .nl-quiz-bar .nl-icon { display: none; }
+  .nl-quiz-bar input { flex: 1 1 100%; }
+  .nl-quiz-bar .btn-primary { width: 100%; }
+  .quick-prompt-chips { gap: 8px; padding-bottom: 4px; }
+  .archive-switch { padding: 10px; }
+  .archive-switch .btn-chip { width: 100%; justify-content: center; }
+  .archive-switch .badge { white-space: normal; line-height: 1.5; }
+  .btn-row > .btn-primary, .btn-row > .btn-secondary { flex: 1 1 auto; }
+  .quiz-top-header { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; }
+  .quiz-top-header > * { min-width: 0; max-width: 100%; }
+  .quiz-top-header .badge { white-space: normal; }
+  .quiz-q-en { font-size: 1rem; }
+  .quiz-footer-nav { gap: 8px; }
+  .quiz-footer-nav button { flex: 1 1 0; }
+  .report-hero { flex-direction: column; align-items: center; text-align: center; }
+  .rq-top, .rq-ans-row { flex-direction: column; align-items: flex-start; gap: 6px; }
+}
+
+/* ---------- 10. AI PROFESSOR (CHAT) ---------- */
+.agent-quick-chips { display: none; }
+
+@media (max-width: 1024px) {
+  .agent-sidebar { display: none; }
+  .agent-layout { display: block; }
+  .agent-quick-chips {
+    display: flex;
+    gap: 8px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--border-glass);
+    background: var(--bg-card);
+  }
+  .agent-quick-chips .btn-chip { min-height: 36px; padding: 6px 12px; font-size: 0.78rem; }
+}
+
+@media (max-width: 768px) {
+  body[data-tab="agent"] { padding-bottom: 0; }
+  body[data-tab="agent"] .top-navbar { display: none; }
+  body[data-tab="agent"] .main-container { margin: 0; padding: 0; }
+  .agent-chat-card {
+    position: fixed;
+    top: var(--vv-top, 0px);
+    left: 0; right: 0;
+    height: calc(var(--app-vh) - var(--nav-h) - var(--safe-b));
+    min-height: 0;
+    border-radius: 0;
+    border: none;
+    z-index: 50;
+  }
+  body.kb-open .mobile-bottom-nav { display: none; }
+  body.kb-open .agent-chat-card { height: var(--app-vh); }
+  body.kb-open .agent-quick-chips { display: none; }
+  .agent-chat-header { padding: 8px 12px; }
+  .agent-chat-header small, .agent-chat-header > label { display: none; }
+  .agent-chat-header h4 { font-size: 14px; }
+  .agent-chat-header .brand-logo { width: 32px !important; height: 32px !important; font-size: 14px !important; }
+  .agent-messages-list { padding: 12px 10px; gap: 12px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .chat-msg { max-width: 100%; gap: 8px; }
+  .chat-avatar { width: 30px; height: 30px; flex: 0 0 30px; font-size: 13px; }
+  .chat-bubble { padding: 10px 12px; font-size: 0.95rem; line-height: 1.85; min-width: 0; overflow-wrap: break-word; }
+  .chat-bubble .katex-display { margin: 6px 0; }
+  .agent-input-bar { padding: 8px 10px calc(8px + (var(--safe-b) * 0)); gap: 8px; }
+  .agent-input-bar .form-input { min-height: 44px; }
+  .agent-input-bar .btn-primary { min-width: 48px; padding: 10px 14px; }
+  .agent-input-bar .send-label { display: none; }
+  .agent-input-bar .icon-circle-btn { width: 44px; height: 44px; }
+}
+
+/* ---------- 11. FULL-SCREEN PAGE LIGHTBOX ---------- */
+.lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  background: rgba(4, 7, 13, 0.97);
+  display: flex;
+  flex-direction: column;
+  color: #e6ebf2;
+}
+.lb-topbar, .lb-bottombar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgba(17, 24, 39, 0.92);
+  flex: 0 0 auto;
+}
+.lb-topbar { padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
+.lb-bottombar { padding-bottom: calc(8px + var(--safe-b)); }
+.lb-zoom-group { display: flex; align-items: center; gap: 4px; }
+#lb-zoom-label { font-size: 12px; min-width: 44px; text-align: center; color: #a5b4fc; font-weight: 700; }
+.lb-btn, .lb-nav, .lb-ask {
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(148, 163, 184, 0.12);
+  color: #e6ebf2;
+  font-family: inherit;
+  font-weight: 700;
+  border-radius: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  touch-action: manipulation;
+}
+.lb-nav { flex: 1 1 0; }
+.lb-ask { flex: 1.2 1 0; background: linear-gradient(135deg, var(--accent-indigo), var(--accent-purple)); border: none; }
+.lb-stage {
+  flex: 1 1 auto;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  overscroll-behavior: contain;
+  background: #0d1320;
+}
+.lb-stage img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-drag: none;
+  background: #fff;
+}
+@media (min-width: 769px) {
+  .lb-stage img { width: min(100%, 900px); }
+  .lb-stage.is-zoomed img { max-width: none; }
+}
+.lb-stage.is-zoomed { cursor: grab; }
+.lb-hint { text-align: center; font-size: 11px; color: #8f9bb0; padding: 2px 8px 6px; background: rgba(17, 24, 39, 0.92); margin: 0; }
+body.lb-open { overflow: hidden; }
+@media (min-width: 769px) { .lb-hint { display: none; } }
+
+/* ---------- 12. TABLES & KATEX: SCROLL INSIDE THEIR OWN BOX ---------- */
+.table-responsive {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 10px;
+  overscroll-behavior-x: contain;
+}
+.katex-display {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px 2px 8px;
+  overscroll-behavior-x: contain;
+}
+.katex-display > .katex { white-space: nowrap; max-width: none; }
+.formula-math-box, .essay-math-block { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+@media (max-width: 768px) {
+  .dip-table { font-size: 0.84rem; }
+  .dip-table th, .dip-table td { padding: 8px 9px; line-height: 1.6; vertical-align: top; }
+  /* wide tables scroll inside their box instead of being squashed */
+  .dip-table:has(tr > :nth-child(3)) { min-width: 440px; }
+  .dip-table:has(tr > :nth-child(4)) { min-width: 540px; }
+  .dip-table:has(tr > :nth-child(5)) { min-width: 640px; }
+  .table-responsive { border: 1px solid var(--border-glass); }
+  .table-responsive .dip-table { border-style: hidden; }
+  .katex { font-size: 1.08em; }
+  .katex-display { margin: 0.6em 0; }
+}
+
+/* ---------- 13. MOTION ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* light theme: keep active chips readable */
+body.light-theme .btn-chip.active { color: #3730a3; background: rgba(99, 102, 241, 0.14); }
+body.light-theme .reader-fab { background: #ffffff; }
