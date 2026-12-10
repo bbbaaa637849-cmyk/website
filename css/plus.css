@@ -166,3 +166,7 @@ body.save-data * { animation: none !important; transition: none !important; }
 .arena-ch-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .arena-ch-chips .btn-chip { min-height: 40px; }
 @media (min-width: 1025px) { .arena-controls-grid.arena-controls-3 { grid-template-columns: repeat(3, 1fr); } }
+
+/* Materials: download all videos */
+.vid-dl { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 8px 0 12px; }
+.vid-dl .btn-primary { text-decoration: none; }

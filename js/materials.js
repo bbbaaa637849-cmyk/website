@@ -115,6 +115,7 @@
       return `<div class="glass-card mat-section" id="videos-card">
           <h3><i class="fa-brands fa-youtube"></i> ${esc(v.titleAr || "فيديوهات شرح")}</h3>
           <p class="mat-note">${esc(v.noteAr || "")}</p>
+          ${v.download && /^https:\/\/drive\.google\.com\//.test(v.download.url) ? `<div class="vid-dl"><a class="btn-primary" href="${esc(v.download.url)}" target="_blank" rel="noopener"><i class="fa-solid fa-download"></i> ${esc(v.download.titleAr || "حمّل الفيديوهات")}</a><small class="mat-note">${esc(v.download.noteAr || "")}</small></div>` : ""}
           ${v.groups.map(g => { const core = g.items.filter(x => x.core), more = g.items.filter(x => !x.core); const main = core.length ? core : more.splice(0, 1);
             return `<div class="vid-group"><div class="vid-gtitle">${esc(g.titleAr)}</div><div class="vid-list">${main.map(card).join("")}</div>${more.length ? `<details class="vid-more"><summary>محتاج شرح زيادة؟ (${more.length} فيديو)</summary><div class="vid-list">${more.map(card).join("")}</div></details>` : ""}</div>`; }).join("")}
           <p class="mat-note" style="margin-top:8px">${navigator.onLine ? "" : "✈️ الفيديوهات محتاجة نت."}</p>

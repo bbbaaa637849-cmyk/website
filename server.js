@@ -129,8 +129,9 @@ async function handleArena(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') { res.writeHead(200); return res.end(); }
   if (req.method === 'POST') {
+    if (tooMany('arena', req, 3000)) return sendJson(res, 429, { ok: false });   // a whole class may share one IP
     try {
-      const entry = cleanArenaEntry(JSON.parse(await readBody(req)));
+      const entry = cleanArenaEntry(JSON.parse(await readBody(req, 4096)));
       const key = entry && arenaKey(entry), prev = entry && arenaCompetitors.get(key);
       if (entry && (prev ? entry.score > prev.score : arenaCompetitors.size < 5000)) {
         arenaCompetitors.set(key, entry);
