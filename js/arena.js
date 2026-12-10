@@ -3,7 +3,7 @@
 // - Strictly Anonymous English IDs (e.g., DIP-7F4A, SOBEL-9X2C, GAMMA-3K8M)
 // - Deterministic Seeded Room Challenges (Everyone in the same Room Code gets the exact same exam!)
 // - Primary Cloud Sync for Vercel (50+ Students): Firebase Realtime Database (via FIREBASE_CONFIG below)
-// - Zero-Config Fallback Mesh: GunDB Relay + Local Server API (/api/arena) + BroadcastChannel + LocalStorage
+// - Default: our own server (/api/arena) + BroadcastChannel + LocalStorage. The board shows real students only: never seed demo entries.
 
 // ضع رابط وإعدادات مشروع Firebase Realtime Database الخاص بك هنا عند الرفع على Vercel
 // (أنشئ Realtime Database مجاناً على console.firebase.google.com في وضع Test Mode والصق databaseURL هنا)
@@ -18,12 +18,12 @@ const FIREBASE_CONFIG = {
 };
 
 window.DIPArena = {
-  currentRoom: "MIDTERM-DIP-1",
+  currentRoom: "FINAL-DIP",
+  chapters: [1, 2, 3, 4, 5, 6],   // chapters picked for the next match
+  boardMine: false,
   firebaseDbUrl: "",
   firebaseStream: null,
-  syncModeLabel: "GunDB + Local Mesh",
-  gun: null,
-  gunRoomRef: null,
+  syncModeLabel: "تحديث مباشر",
   bc: null,
   competitors: {},
   activeMatch: null,
@@ -37,34 +37,48 @@ window.DIPArena = {
 
   loadCachedLeaderboard() {
     try {
-      const saved = localStorage.getItem("dip_arena_competitors_v1");
-      if (saved) {
-        this.competitors = JSON.parse(saved);
+      const old = localStorage.getItem("dip_arena_competitors_v1");
+      if (old) {   // the old cache held made-up demo students: keep this student's own result only
+        const myId = window.DIPApp?.student?.id, mine = myId && JSON.parse(old)[myId];
+        localStorage.removeItem("dip_arena_competitors_v1");
+        if (mine) this.mergeCompetitorEntry(mine, false);
       }
     } catch (e) {}
+    try {
+      Object.values(JSON.parse(localStorage.getItem("dip_arena_competitors_v2") || "{}")).forEach(e => this.mergeCompetitorEntry(e, false));
+      const picked = JSON.parse(localStorage.getItem("dip_arena_chapters_v1") || "null");
+      if (Array.isArray(picked) && picked.length) this.chapters = this.ALL_CHAPTERS.filter(c => picked.includes(c));
+      if (!this.chapters.length) this.chapters = [...this.ALL_CHAPTERS];
+    } catch (e) {}
+  },
 
-    // Seed initial realistic anonymous classmates if empty so the leaderboard is lively immediately
-    if (Object.keys(this.competitors).length < 8) {
-      const initialPeers = [
-        { id: "SOBEL-9X2A", room: "MIDTERM-DIP-1", score: 1340, accuracy: 100, timeSec: 68, chapter: "All 3 Chapters", badge: "👑 Fourier Legend", ts: Date.now() - 320000 },
-        { id: "GAMMA-4K8M", room: "MIDTERM-DIP-1", score: 1210, accuracy: 90, timeSec: 74, chapter: "All 3 Chapters", badge: "⚡ Spatial Master", ts: Date.now() - 280000 },
-        { id: "PIXEL-7B3N", room: "MIDTERM-DIP-1", score: 1150, accuracy: 90, timeSec: 89, chapter: "Chapter 3", badge: "🔥 Filter Pro", ts: Date.now() - 210000 },
-        { id: "LAPLACE-2F9C", room: "MIDTERM-DIP-1", score: 1040, accuracy: 80, timeSec: 82, chapter: "All 3 Chapters", badge: "🛡️ Edge Hunter", ts: Date.now() - 180000 },
-        { id: "MEDIAN-6D1P", room: "MIDTERM-DIP-1", score: 980, accuracy: 80, timeSec: 95, chapter: "Chapter 2", badge: "🎯 Quantizer", ts: Date.now() - 140000 },
-        { id: "HISTEQ-5M4R", room: "MIDTERM-DIP-1", score: 910, accuracy: 70, timeSec: 78, chapter: "Chapter 3", badge: "📊 Equalizer", ts: Date.now() - 95000 },
-        { id: "MATRIX-8W2Q", room: "MIDTERM-DIP-1", score: 850, accuracy: 70, timeSec: 102, chapter: "Chapter 1", badge: "🚀 DIP Challenger", ts: Date.now() - 60000 },
-        { id: "PHOTON-3Z7L", room: "MIDTERM-DIP-1", score: 790, accuracy: 60, timeSec: 88, chapter: "All 3 Chapters", badge: "✨ Spectrum Explorer", ts: Date.now() - 30000 }
-      ];
-      initialPeers.forEach(p => {
-        this.competitors[p.id] = p;
-      });
-      this.saveLeaderboardCache();
-    }
+  ALL_CHAPTERS: [1, 2, 3, 4, 5, 6],
+  // One row per student, room and chapters, so a new match elsewhere never replaces a better result
+  entryKey(e) { return [e.id, e.room || "", e.chapter || ""].join("|"); },
+  chaptersLabel(chs) { return chs.length === 6 ? "All 6 Chapters" : `Ch ${chs.join("+")}`; },
+
+  toggleChapter(ch) {
+    const on = this.chapters.includes(ch);
+    if (on && this.chapters.length === 1) return;   // at least one chapter
+    this.setChapters(on ? this.chapters.filter(c => c !== ch) : [...this.chapters, ch]);
+  },
+  setChapters(list) {
+    this.chapters = this.ALL_CHAPTERS.filter(c => list.includes(c));
+    try { localStorage.setItem("dip_arena_chapters_v1", JSON.stringify(this.chapters)); } catch (e) {}
+    this.renderChapterChips();
+  },
+  renderChapterChips() {
+    const box = document.getElementById("arena-chapter-chips"); if (!box) return;
+    const all = this.chapters.length === 6;
+    box.innerHTML = `<button type="button" class="btn-chip ${all ? "active" : ""}" aria-pressed="${all}" onclick="DIPArena.setChapters([1,2,3,4,5,6])">🔥 الكل</button>` +
+      this.ALL_CHAPTERS.map(c => { const on = !all && this.chapters.includes(c); return `<button type="button" class="btn-chip ${on ? "active" : ""}" aria-pressed="${on}" onclick="${all ? `DIPArena.setChapters([${c}])` : `DIPArena.toggleChapter(${c})`}">شابتر ${c}</button>`; }).join("");
+    const note = document.getElementById("arena-chapter-note");
+    if (note) note.textContent = all ? "كل الشباتر. دوس على شابتر عشان تبدأ تختار." : `هتتنافس على شابتر ${this.chapters.join(" و")}. دوس على أي شابتر تاني عشان تضيفه، أو عليه تاني عشان تشيله.`;
   },
 
   saveLeaderboardCache() {
     try {
-      localStorage.setItem("dip_arena_competitors_v1", JSON.stringify(this.competitors));
+      localStorage.setItem("dip_arena_competitors_v2", JSON.stringify(this.competitors));
     } catch (e) {}
   },
 
@@ -85,38 +99,9 @@ window.DIPArena = {
       this.firebaseDbUrl = rawDbUrl;
       this.syncModeLabel = "Firebase Realtime Cloud 🟢 (50+ Live)";
       this.initFirebaseRealtimeSync();
-    } else {
-      // 3. Fallback: GunDB decentralized real-time relay mesh
-      this.syncModeLabel = "GunDB Cloud Mesh + Local Sync";
-      if (window.Gun) {
-        try {
-          this.gun = window.Gun({
-            peers: [
-              "https://gun-manhattan.herokuapp.com/gun",
-              "https://peer.wallie.io/gun"
-            ],
-            localStorage: false
-          });
-          this.gunRoomRef = this.gun.get("dip_midterm_arena_2026_v1").get("leaderboard");
-          this.gunRoomRef.map().on((data) => {
-            if (data && data.id && typeof data.score === "number") {
-              this.mergeCompetitorEntry({
-                id: data.id,
-                room: data.room || "MIDTERM-DIP-1",
-                score: Number(data.score),
-                accuracy: Number(data.accuracy || 0),
-                timeSec: Number(data.timeSec || 60),
-                chapter: data.chapter || "All 3 Chapters",
-                badge: data.badge || "⚡ DIP Challenger",
-                ts: Number(data.ts || Date.now())
-              });
-            }
-          });
-        } catch (e) {}
-      }
     }
 
-    // 4. Optional local server sync endpoint (/api/arena) if running via server.ps1
+    // 3. Our own server (/api/arena)
     this.pollServerArena();
     setInterval(() => this.pollServerArena(), 8000);
   },
@@ -175,9 +160,9 @@ window.DIPArena = {
 
   mergeCompetitorEntry(entry, reRender = true) {
     if (!entry || !entry.id) return;
-    const existing = this.competitors[entry.id];
-    if (!existing || entry.score >= existing.score || entry.ts > existing.ts) {
-      this.competitors[entry.id] = entry;
+    const key = this.entryKey(entry), existing = this.competitors[key];
+    if (!existing || entry.score > existing.score || (entry.score === existing.score && entry.ts > existing.ts)) {   // best result stays
+      this.competitors[key] = entry;
       this.saveLeaderboardCache();
       if (reRender) this.renderLeaderboardTable();
     }
@@ -193,18 +178,12 @@ window.DIPArena = {
     }
 
     if (this.firebaseDbUrl) {
-      const safeKey = encodeURIComponent(entry.id.replace(/[.#$\[\]\/]/g, "_"));
+      const safeKey = encodeURIComponent(this.entryKey(entry).replace(/[.#$\[\]\/]/g, "_"));
       fetch(`${this.firebaseDbUrl}/dip_arena/leaderboard/${safeKey}.json`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(entry)
       }).catch(() => {});
-    }
-
-    if (this.gunRoomRef) {
-      try {
-        this.gunRoomRef.get(entry.id).put(entry);
-      } catch (e) {}
     }
 
     if (window.location.protocol !== "file:") {
@@ -216,36 +195,30 @@ window.DIPArena = {
     }
   },
 
-  selectRoomPreset(roomCode, chapterFilter) {
+  selectRoomPreset(roomCode, chapters) {
     this.currentRoom = roomCode;
     const roomInput = document.getElementById("arena-room-input");
-    const chSelect = document.getElementById("arena-chapter-select");
     if (roomInput) roomInput.value = roomCode;
-    if (chSelect && chapterFilter) chSelect.value = chapterFilter;
+    this.setChapters(chapters);
     this.renderLeaderboardTable();
   },
 
   // Start a live competitive match (deterministic questions based on Room Code so all 50+ students get the exact same test!)
   startCompetitiveMatch() {
     const roomInput = document.getElementById("arena-room-input");
-    const chSelect = document.getElementById("arena-chapter-select");
     const countSelect = document.getElementById("arena-count-select");
 
-    const roomCode = (roomInput?.value || "MIDTERM-DIP-1").trim().toUpperCase().replace(/[^A-Z0-9\-_]/g, "") || "MIDTERM-DIP-1";
-    const chFilter = chSelect?.value || "all";
+    const roomCode = (roomInput?.value || "FINAL-DIP").trim().toUpperCase().replace(/[^A-Z0-9\-_]/g, "") || "FINAL-DIP";
+    const chapters = [...this.chapters];
     const qCount = parseInt(countSelect?.value || "10", 10);
 
     this.currentRoom = roomCode;
 
-    // Deterministically pick questions using roomCode as seed so all students in the room get the exact same questions!
-    let pool = (window.DIP_QUESTIONS || []).filter(q => q.chapter !== "post_midterm");
-    if (chFilter !== "all") {
-      pool = pool.filter(q => String(q.chapter) === String(chFilter));
-    }
-
+    // Same room code + same chapters + same count = the same questions for everyone. Old-professor questions never enter.
+    const seedText = `${roomCode}|${chapters.join("+")}|${qCount}`;
     let seed = 2166136261;
-    for (let i = 0; i < roomCode.length; i++) {
-      seed ^= roomCode.charCodeAt(i);
+    for (let i = 0; i < seedText.length; i++) {
+      seed ^= seedText.charCodeAt(i);
       seed = Math.imul(seed, 16777619) >>> 0;
     }
     const seededRand = () => {
@@ -253,17 +226,23 @@ window.DIPArena = {
       return seed / 4294967296;
     };
 
-    const shuffled = [...pool];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(seededRand() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    const shuffle = (list) => {
+      const a = [...list];
+      for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(seededRand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+      return a;
+    };
+    // Sorted by id first, so the order the files loaded in cannot change the exam; then one question from each chapter in turn
+    const pools = shuffle(chapters).map(ch => shuffle((window.DIP_QUESTIONS || [])
+      .filter(q => q.chapter === ch && q.source !== "past_exam").sort((a, b) => (a.id < b.id ? -1 : 1))));
+    const questions = [];
+    for (let i = 0; questions.length < qCount && pools.some(p => i < p.length); i++) {
+      pools.forEach(p => { if (i < p.length && questions.length < qCount) questions.push(p[i]); });
     }
-
-    const questions = shuffled.slice(0, Math.min(qCount, shuffled.length));
+    if (!questions.length) return;
 
     this.activeMatch = {
       roomCode,
-      chFilter,
+      chapters,
       questions,
       currentIndex: 0,
       score: 0,
@@ -331,7 +310,7 @@ window.DIPArena = {
       score: m.score,
       accuracy: acc,
       timeSec: totalElapsed,
-      chapter: m.chFilter === "all" ? "All 3 Chapters" : `Chapter ${m.chFilter}`,
+      chapter: this.chaptersLabel(m.chapters),
       badge: m.score >= 1100 ? "👑 Arena Champion" : m.score >= 800 ? "🔥 Spatial Pro" : "⚡ Live Competitor",
       ts: Date.now()
     });
@@ -397,8 +376,8 @@ window.DIPArena = {
       score: m.score,
       accuracy,
       timeSec: totalTimeSec,
-      chapter: m.chFilter === "all" ? "All 3 Chapters" : `Chapter ${m.chFilter}`,
-      badge: accuracy >= 90 ? "👑 Midterm Legend" : accuracy >= 75 ? "🔥 Spatial Master" : "⚡ DIP Competitor",
+      chapter: this.chaptersLabel(m.chapters),
+      badge: accuracy >= 90 ? "👑 Final Legend" : accuracy >= 75 ? "🔥 Spatial Master" : "⚡ DIP Competitor",
       ts: Date.now()
     };
 
@@ -406,7 +385,7 @@ window.DIPArena = {
     if (window.DIPApp) {
       window.DIPApp.recordExamCompletion({
         title: `تحدي تنافسي (${m.roomCode})`,
-        chapter: m.chFilter,
+        chapter: m.chapters.length === 1 ? m.chapters[0] : "Mix",
         total: m.questions.length,
         correct: m.correctCount,
         accuracy,
@@ -453,7 +432,7 @@ window.DIPArena = {
 
         <div class="arena-question-box">
           <div class="q-meta-tags">
-            <span>Chapter ${q.chapter} (Section ${q.section} • Page ${q.page}) ${q.source === "past_exam" ? '<span class="badge badge-amber" style="margin-right:6px;">من امتحانات سابقة 📋</span>' : ""}</span>
+            <span>Chapter ${q.chapter} (Section ${q.section} • Page ${q.page}) ${window.DIPApp?.oldArchiveBadgeHTML ? DIPApp.oldArchiveBadgeHTML(q) : ""}</span>
             <span>Topic: ${q.topic}</span>
           </div>
           <h3 class="q-en-text" dir="ltr">${q.qEn}</h3>
@@ -478,41 +457,6 @@ window.DIPArena = {
     if (window.DIPApp) window.DIPApp.typesetMath(stage);
   },
 
-  // Simulate 55 simultaneous students joining & submitting scores to prove zero-lag 50+ student concurrency!
-  simulate55ConcurrentStudents() {
-    const prefixes = ["DIP", "PIXEL", "GAMMA", "SOBEL", "LAPLACE", "MEDIAN", "FOURIER", "SENSOR", "MATRIX", "PHOTON"];
-    const chapters = ["All 3 Chapters", "Chapter 1", "Chapter 2", "Chapter 3"];
-    const badges = ["👑 Fourier Legend", "🔥 Spatial Master", "⚡ Filter Pro", "🎯 Quantizer", "🛡️ Edge Hunter", "🚀 DIP Challenger"];
-
-    const now = Date.now();
-    for (let i = 1; i <= 55; i++) {
-      const pfx = prefixes[i % prefixes.length];
-      const hex = ((i * 271 + 109) % 9000 + 1000).toString(16).toUpperCase();
-      const anonId = `${pfx}-${hex}`;
-      const acc = Math.min(100, Math.max(50, Math.round(55 + (Math.sin(i * 1.7) + 1) * 22)));
-      const timeSec = Math.round(55 + (i % 65));
-      const score = acc * 10 + Math.max(0, (120 - timeSec) * 4);
-
-      this.competitors[anonId] = {
-        id: anonId,
-        room: this.currentRoom || "MIDTERM-DIP-1",
-        score,
-        accuracy: acc,
-        timeSec,
-        chapter: chapters[i % chapters.length],
-        badge: badges[i % badges.length],
-        ts: now - (i * 1000)
-      };
-    }
-    this.saveLeaderboardCache();
-    this.renderLeaderboardTable();
-
-    const statusEl = document.getElementById("concurrency-stress-status");
-    if (statusEl) {
-      statusEl.innerHTML = `<span class="badge badge-emerald"><i class="fa-solid fa-circle-check"></i> تم اتصال وتحديث ${Object.keys(this.competitors).length} طالب بهويات إنجليزية مجهولة (Anonymous IDs) في أقل من 8ms بنجاح بدون أي تهنيج!</span>`;
-    }
-  },
-
   renderArenaHome(lastResult = null) {
     const stage = document.getElementById("arena-stage-container");
     if (!stage) return;
@@ -535,7 +479,7 @@ window.DIPArena = {
           <div>
             <span class="badge badge-amber"><i class="fa-solid fa-bolt"></i> Real-Time Anonymous Multiplayer Arena</span>
             <h3>ساحة المنافسة الجماعية للطلاب (Anonymous English IDs Only)</h3>
-            <p class="text-muted">ادخل مع زمايلك (50+ طالب في نفس اللحظة) بنفس كود الغرفة! كل الطلاب اللي بيدخلوا نفس الكود بيظهرلهم نفس الامتحان بالظبط وبيتنافسوا بالدرجة والسرعة بهوياتهم الإنجليزية المجهولة (مثل <code>${myId}</code>).</p>
+            <p class="text-muted">اتفق مع زمايلك على نفس كود الغرفة ونفس الشباتر ونفس عدد الأسئلة، وهيظهرلكم نفس الامتحان بالظبط. الترتيب بالدرجة والسرعة، بهويات مجهولة (مثل <code>${myId}</code>).</p>
           </div>
           <div class="my-anon-card">
             <span>هويتك التنافسية المجهولة:</span>
@@ -544,27 +488,24 @@ window.DIPArena = {
           </div>
         </div>
 
-        <div class="arena-controls-grid">
+        <div class="arena-ch-pick">
+          <label>هتتنافسوا على أنهي شباتر؟</label>
+          <div id="arena-chapter-chips" class="arena-ch-chips" role="group" aria-label="الشباتر"></div>
+          <small id="arena-chapter-note" class="text-muted"></small>
+        </div>
+
+        <div class="arena-controls-grid arena-controls-3">
           <div>
             <label>كود غرفة التحدي المشتركة (Room Code):</label>
-            <input type="text" id="arena-room-input" class="form-input" dir="ltr" value="${this.currentRoom}" placeholder="مثال: MIDTERM-DIP-1">
-          </div>
-          <div>
-            <label>نطاق الشباتر (Chapters):</label>
-            <select id="arena-chapter-select" class="form-select">
-              <option value="all">🔥 الشباتر الثلاثة معاً (Midterm Mix)</option>
-              <option value="1">Chapter 1 Only (Introduction)</option>
-              <option value="2">Chapter 2 Only (Image Fundamentals)</option>
-              <option value="3">Chapter 3 Only (Transformations & Filtering)</option>
-            </select>
+            <input type="text" id="arena-room-input" class="form-input" dir="ltr" value="${this.currentRoom}" placeholder="مثال: FINAL-DIP">
           </div>
           <div>
             <label>عدد أسئلة التحدي:</label>
             <select id="arena-count-select" class="form-select">
               <option value="5">5 أسئلة (سباق سريع - دقيقتين)</option>
               <option value="10" selected>10 أسئلة (التحدي القياسي)</option>
-              <option value="15">15 سؤال (تحدي الميدتيرم)</option>
-              <option value="25">25 سؤال (ماراثون الشباتر الثلاثة)</option>
+              <option value="15">15 سؤال (زي Quiz 1)</option>
+              <option value="25">25 سؤال (ماراثون)</option>
             </select>
           </div>
           <div style="display:flex; align-items:flex-end;">
@@ -576,32 +517,29 @@ window.DIPArena = {
 
         <div class="quick-rooms-bar">
           <span>غرف التحدي الجاهزة للدفعة:</span>
-          <button class="btn-chip" onclick="DIPArena.selectRoomPreset('MIDTERM-DIP-1', 'all')">🏆 MIDTERM-DIP-1 (الشامل)</button>
-          <button class="btn-chip" onclick="DIPArena.selectRoomPreset('CH1-SPEED', '1')">⚡ CH1-SPEED</button>
-          <button class="btn-chip" onclick="DIPArena.selectRoomPreset('CH2-MATH', '2')">📐 CH2-MATH</button>
-          <button class="btn-chip" onclick="DIPArena.selectRoomPreset('CH3-FILTERS', '3')">🔬 CH3-FILTERS</button>
-          <button class="btn-chip" onclick="DIPArena.simulate55ConcurrentStudents()" title="اختبار ضغط 55 طالب متزامن">
-            <i class="fa-solid fa-users-gear"></i> محاكاة دخول 55 طالب معاً (Stress Test)
-          </button>
+          <button class="btn-chip" onclick="DIPArena.selectRoomPreset('FINAL-DIP', [1,2,3,4,5,6])">🏆 الفاينل الشامل</button>
+          <button class="btn-chip" onclick="DIPArena.selectRoomPreset('CH3-CH4', [3,4])">🎯 شابتر 3 و4 (زي Quiz 1)</button>
+          <button class="btn-chip" onclick="DIPArena.selectRoomPreset('CH5-CH6', [5,6])">🔬 شابتر 5 و6</button>
         </div>
-        <div id="concurrency-stress-status" style="margin-top:8px;"></div>
       </div>
 
       <div class="leaderboard-card glass-card" style="margin-top: 20px;">
         <div class="leaderboard-header">
           <div>
             <h3><i class="fa-solid fa-ranking-star"></i> لوحة المتصدرين المباشرة (Live Anonymous Leaderboard)</h3>
-            <p class="text-muted">تحديث لحظي لجميع الطلاب المتصلين — الأسماء كلها Anonymous والـ ID باللغة الإنجليزية فقط • <span class="badge badge-indigo">${this.syncModeLabel}</span></p>
+            <p class="text-muted">نتايج طلاب حقيقيين بس، وكل طالب بأحسن نتيجة له في كل غرفة • <span class="badge badge-indigo">${this.syncModeLabel}</span></p>
           </div>
           <div class="online-pill">
             <span class="pulse-dot"></span>
-            <strong id="arena-total-players">${Object.keys(this.competitors).length}</strong> طالب في اللوحة
+            <strong id="arena-total-players">0</strong> طالب في اللوحة
           </div>
         </div>
+        <div class="arena-ch-chips" id="arena-board-filter"></div>
         <div class="table-responsive" id="arena-leaderboard-table-wrap"></div>
       </div>
     `;
 
+    this.renderChapterChips();
     this.renderLeaderboardTable();
   },
 
@@ -611,14 +549,18 @@ window.DIPArena = {
     if (!wrap) return;
 
     const myId = window.DIPApp?.student?.id || "DIP-ANON";
-    const list = Object.values(this.competitors).sort((a, b) => {
+    const room = (document.getElementById("arena-room-input")?.value || this.currentRoom).trim().toUpperCase();
+    const fl = document.getElementById("arena-board-filter");
+    if (fl) fl.innerHTML = `<button type="button" class="btn-chip ${this.boardMine ? "" : "active"}" onclick="DIPArena.boardMine=false;DIPArena.renderLeaderboardTable()">كل الغرف</button><button type="button" class="btn-chip ${this.boardMine ? "active" : ""}" onclick="DIPArena.boardMine=true;DIPArena.renderLeaderboardTable()">الغرفة دي بس</button>`;
+    const list = Object.values(this.competitors).filter(e => !this.boardMine || e.room === room).sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
       return a.timeSec - b.timeSec;
     });
 
-    if (countEl) countEl.textContent = list.length;
+    if (countEl) countEl.textContent = new Set(list.map(e => e.id)).size;
 
     const esc = (v) => String(v == null ? "" : v).replace(/[&<>"'`]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"})[c]);
+    if (!list.length) { wrap.innerHTML = `<p class="text-muted" style="text-align:center;padding:18px 8px">لسه محدش لعب هنا. ابدأ إنت وابعت كود الغرفة لزمايلك 💪</p>`; return; }
     wrap.innerHTML = `
       <table class="dip-table leaderboard-table">
         <thead>
@@ -642,7 +584,7 @@ window.DIPArena = {
                 <td><strong>${rankMedal}</strong></td>
                 <td dir="ltr"><code class="anon-id-pill">${esc(item.id)}</code> ${isMe ? '<span class="badge badge-emerald">أنت (YOU)</span>' : ''}</td>
                 <td>${esc(item.badge || "⚡ Challenger")}</td>
-                <td><span class="badge badge-indigo">${esc(item.room || "MIDTERM-DIP-1")}</span> <small>${esc(item.chapter || "")}</small></td>
+                <td><span class="badge badge-indigo">${esc(item.room || "")}</span> <small>${esc(item.chapter || "")}</small></td>
                 <td><strong class="accent-text">${Number(item.score) || 0} pts</strong></td>
                 <td><span class="badge ${item.accuracy >= 85 ? 'badge-emerald' : item.accuracy >= 65 ? 'badge-amber' : 'badge-muted'}">${Number(item.accuracy) || 0}%</span></td>
                 <td>${Number(item.timeSec) || 0}s</td>

@@ -159,3 +159,10 @@ body.save-data * { animation: none !important; transition: none !important; }
 .vid-player p a { color: var(--accent-text); }
 .vid-frame video { width: 100%; height: 100%; display: block; background: #000; }
 .vid-player p a.btn-primary { display: inline-flex; align-items: center; min-height: 44px; color: #fff; text-decoration: none; margin-inline-end: 8px; }
+
+/* Arena: chapter picker */
+.arena-ch-pick { margin-bottom: 14px; }
+.arena-ch-pick label { display: block; margin-bottom: 8px; font-weight: 700; }
+.arena-ch-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.arena-ch-chips .btn-chip { min-height: 40px; }
+@media (min-width: 1025px) { .arena-controls-grid.arena-controls-3 { grid-template-columns: repeat(3, 1fr); } }

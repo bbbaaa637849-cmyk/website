@@ -44,7 +44,7 @@ The notes are scanned images with no text layer. OCR text is fine for prose; equ
 
 ## 4. Site architecture (static site + optional serverless API) — updated Phase 4 (2026-12-07)
 
-- `index.html`: single page with tabs: Study (`tab-study`), Exams (`tab-exams`), **Predicted essays (`tab-essays`)**, AI Agent (`tab-agent`), Arena (`tab-arena`), Dashboard (`tab-dashboard`). CDN libs: KaTeX, GunDB, Tesseract.js.
+- `index.html`: single page with tabs: Study (`tab-study`), Exams (`tab-exams`), **Predicted essays (`tab-essays`)**, AI Agent (`tab-agent`), Arena (`tab-arena`), Dashboard (`tab-dashboard`). CDN libs: KaTeX, Tesseract.js.
 - `css/styles.css`: Phase 4 styles are one block before the print stylesheet (`.badge-danger`, `.archive-switch`, `.essay-*`, `.dna-*`, `.trap-*`).
 - `js/data-textbook-rag.js` (pages 6–92) + `js/data-textbook-rag-ch456.js` (pages 93–201, OCR, appended to `window.DIP_TEXTBOOK_PAGES`).
 - `js/data-chapters.js`: `window.DIP_CHAPTERS`, Ch1–6. Ch4–6 are pushed at the end of the file (built from the predicted_essays_ch*.md files).
@@ -75,6 +75,7 @@ The notes are scanned images with no text layer. OCR text is fine for prose; equ
   - `js/video-player.js`: plays Materials videos in the site (youtube-nocookie embed). 10 of the 20 videos have embedding disabled by their channel (`YOUTUBE_ONLY`) and open on YouTube. Own copies: `DATA_DIR/videos/<id>.mp4` (Railway volume, never Git), only for channels the owner says gave permission; `server.js` lists them at `/api/videos` and streams `/media/videos/<id>.mp4` with Range, `?dl=1` downloads. Upload: `railway volume files upload`.
 
   - `js/study-tools.js` (`DIPStudy`) + `css/study-tools.css`: hub at the top of the Exams tab: study plan to the exam date (`dip_plan_v1`; start date is fixed on first open, re-planning keeps finished pages), mistakes notebook (`dip_mistakes_v2`, two correct answers in a row to leave), 44 flashcards (`dip_flash_v1`) and 24 trap pairs (`dip_traps_v1`), timed simulation of 15 predicted MCQs (`dip_sim_history_v1`; real and old-professor questions excluded), recall form. Card ids come from their order: add new cards at the end only.
+  - Arena (`js/arena.js`, 2026-12-10): students pick any set of chapters 1-6; same room code + chapters + count = same exam; old-professor questions excluded. The board shows real students only (never seed demo entries), one best result per student/room/chapters (`arenaKey` in `server.js`). Cache `dip_arena_competitors_v2`, picked chapters `dip_arena_chapters_v1`. GunDB removed.
   - Midterm recall box (exam date: 2027-01-21): students send what they remember with `POST /api/recall` `{text, chapter?}` (20/hour per IP, no names or IPs stored, saved in `DATA_DIR/recall.json` + `.bak`). The owner reviews in `recall-admin.html` with the `RECALL_ADMIN_KEY` Railway variable, sent in the `x-admin-key` header. Student reports are hearsay: use only approved ones, and never present them as the real midterm.
 
 ## 5. Status

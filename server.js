@@ -42,7 +42,7 @@ try {
     if (!fs.existsSync(f)) continue;
     try {
       const arr = JSON.parse(fs.readFileSync(f, 'utf8'));
-      if (Array.isArray(arr)) { arr.forEach(e => { const c = cleanArenaEntry(e); if (c) arenaCompetitors.set(c.id, c); }); break; }
+      if (Array.isArray(arr)) { arr.forEach(e => { const c = cleanArenaEntry(e); if (c) arenaCompetitors.set(arenaKey(c), c); }); break; }
     } catch (e) { console.error('arena file unreadable, trying backup:', f); }
   }
   console.log(`Data dir: ${DATA_DIR} (${process.env.RAILWAY_VOLUME_MOUNT_PATH ? 'Railway volume' : 'local disk'}), arena entries: ${arenaCompetitors.size}`);
@@ -121,6 +121,9 @@ function cleanArenaEntry(e) {
     room: txt(e.room, 40), chapter: txt(e.chapter, 40), badge: txt(e.badge, 40), ts: num(e.ts, 0, 4102444800000) };
 }
 
+// One entry per student, room and chapters: the best result stays.
+function arenaKey(e) { return [e.id, e.room, e.chapter].join('|'); }
+
 async function handleArena(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Cache-Control', 'no-store');
@@ -128,8 +131,9 @@ async function handleArena(req, res) {
   if (req.method === 'POST') {
     try {
       const entry = cleanArenaEntry(JSON.parse(await readBody(req)));
-      if (entry && (arenaCompetitors.size < 5000 || arenaCompetitors.has(entry.id))) {
-        arenaCompetitors.set(String(entry.id), entry);
+      const key = entry && arenaKey(entry), prev = entry && arenaCompetitors.get(key);
+      if (entry && (prev ? entry.score > prev.score : arenaCompetitors.size < 5000)) {
+        arenaCompetitors.set(key, entry);
         arenaDirty = true;
       }
     } catch {}
