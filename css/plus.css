@@ -113,7 +113,7 @@ body.save-data * { animation: none !important; transition: none !important; }
 .vid-body b { font-size: 0.86rem; overflow-wrap: anywhere; }
 .vid-body small { font-size: 0.74rem; color: var(--text-muted); }
 .vid-covers { color: var(--text-secondary) !important; }
-.vid-warn { color: #f59e0b !important; }
+.vid-warn { color: var(--warn-text) !important; }
 .vid-gtitle { padding: 10px 12px 6px; font-weight: 800; }
 .vid-more summary { cursor: pointer; padding: 0 12px 10px; font-size: 0.82rem; color: var(--accent-indigo); font-weight: 700; }
 

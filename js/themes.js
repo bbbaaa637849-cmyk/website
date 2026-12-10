@@ -156,7 +156,7 @@
   "accent2": "#00e5ff",
   "text": "#ffffff"
  }
-];
+].concat(window.DIP_THEMES_PLUS || []);   // the blended and animated ones: tools/themes_gen.py
   const FONTS = [
     { id: "plex",   name: "IBM Plex Sans Arabic", family: "'IBM Plex Sans Arabic'", gf: "IBM+Plex+Sans+Arabic:wght@400;500;600;700", note: "الأوضح للقراءة الطويلة (الافتراضي)" },
     { id: "cairo",  name: "Cairo",                family: "'Cairo'",                gf: "Cairo:wght@400;600;700;800",              note: "الخط القديم للموقع" },
@@ -238,7 +238,7 @@
 
     themeCard(t) {
       return `<button type="button" class="ap-theme" data-theme="${t.id}" onclick="DIPAppearance.applyTheme('${t.id}')" aria-pressed="false">
-          <span class="ap-swatch" style="background:${t.bg}">
+          <span class="ap-swatch ${t.stops ? "is-blend" : ""} ${t.group === "animated" ? "is-live" : ""}" style="background-color:${t.bg}${t.stops ? `;--sw:${t.stops.join(",")}` : ""}">
             <span class="sw-card" style="background:${t.card};color:${t.text}">Aa أ</span>
             <span class="sw-dot" style="background:${t.accent}"></span>
             <span class="sw-dot" style="background:${t.accent2}"></span>
@@ -258,7 +258,14 @@
       p.setAttribute("role", "dialog");
       p.setAttribute("aria-modal", "true");
       p.setAttribute("aria-label", "المظهر والخط");
-      const light = THEMES.filter(t => t.light), dark = THEMES.filter(t => !t.light);
+      const groups = [
+        ["wand-magic-sparkles", "متحركة — ألوان بتتحرك بهدوء", t => t.group === "animated"],
+        ["swatchbook", "متدرجة — لونين واضحين داخلين في بعض", t => t.group === "gradient"],
+        ["leaf", "هادئة — غامقة ومريحة للعين", t => t.group === "calm"],
+        ["sun", "فاتحة متدرجة — للنهار", t => t.group === "light"],
+        ["sun", "كلاسيك فاتح", t => !t.group && t.light],
+        ["moon", "كلاسيك غامق", t => !t.group && !t.light]
+      ];
       p.innerHTML = `
         <div class="ap-head">
           <h3><i class="fa-solid fa-palette"></i> المظهر والخط</h3>
@@ -266,10 +273,8 @@
         </div>
         <div class="ap-body">
           <div class="ap-section-title">الثيم <small>(${THEMES.length} ثيم — اختار اللي يريح عينك)</small></div>
-          <div class="ap-group-label"><i class="fa-solid fa-sun"></i> فاتح — مناسب للنهار والمذاكرة الطويلة</div>
-          <div class="ap-themes">${light.map(t => this.themeCard(t)).join("")}</div>
-          <div class="ap-group-label"><i class="fa-solid fa-moon"></i> غامق — مناسب بالليل</div>
-          <div class="ap-themes">${dark.map(t => this.themeCard(t)).join("")}</div>
+          ${groups.map(([icon, name, pick]) => `<div class="ap-group-label"><i class="fa-solid fa-${icon}"></i> ${name}</div>
+          <div class="ap-themes">${THEMES.filter(pick).map(t => this.themeCard(t)).join("")}</div>`).join("")}
 
           <div class="ap-section-title" style="margin-top:18px">خط القراءة</div>
           <div class="ap-fonts">
@@ -308,7 +313,7 @@
       if (window.DIPReader && typeof window.DIPReader.apply === "function") window.DIPReader.apply();
       setTimeout(() => {
         const a = document.querySelector(".ap-theme.is-active");
-        if (a) a.focus({ preventScroll: true });
+        if (a) { a.focus({ preventScroll: true }); a.scrollIntoView({ block: "center" }); }
       }, 50);
     },
 
