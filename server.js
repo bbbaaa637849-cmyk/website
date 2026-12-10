@@ -318,6 +318,12 @@ const server = http.createServer(async (req, res) => {
     if (urlPath === '/api/arena') return await handleArena(req, res);
     if (urlPath === '/api/recall' || urlPath === '/api/recall/review') return await handleRecall(req, res, urlPath.endsWith('/review'));
     if (urlPath === '/api/videos') return listVideos(res);
+    if (urlPath === '/api/config') {
+      // A browser key for the Drive API: visible to visitors by design, so it must be limited to this site and to the Drive API
+      const k = (process.env.DRIVE_WEB_KEY || '').trim();
+      res.setHeader('Cache-Control', 'no-cache');
+      return sendJson(res, 200, { driveKey: /^[\w-]{20,80}$/.test(k) ? k : null });
+    }
     const vid = /^\/media\/videos\/([\w-]{11})\.mp4$/.exec(urlPath);
     if (vid) return serveVideo(req, res, vid[1], url.searchParams.has('dl'));
     if (urlPath === '/healthz') return sendJson(res, 200, { ok: true, arena: arenaCompetitors.size, persistent: !!process.env.RAILWAY_VOLUME_MOUNT_PATH || !!process.env.DATA_DIR });

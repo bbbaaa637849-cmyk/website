@@ -105,20 +105,20 @@
             ${!persisted ? `<button type="button" class="btn-chip" onclick="DIPMaterials.askPersist()"><i class="fa-solid fa-lock"></i> اطلب من المتصفح يحفظها دايماً</button>` : ""}
           </div>
         </div>`;
+      if (window.DIPVideos) DIPVideos.paint();
     },
 
     videosHTML(v) {
       if (!v || !(v.groups || []).length) return "";
-      const card = x => `<a class="vid-card" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.id)}${x.t ? "&t=" + encodeURIComponent(x.t) : ""}" target="_blank" rel="noopener">
-          <span class="vid-thumb"><i class="fa-brands fa-youtube"></i>${x.dur ? `<em>${esc(x.dur)}</em>` : ""}</span>
-          <span class="vid-body"><b>${esc(x.title)}</b><small>${esc(x.channel || "")}${x.lang === "ar" ? " • عربي" : x.lang === "en" ? " • English" : ""}</small>${x.covers ? `<small class="vid-covers">بيشرح: ${esc(x.covers)}</small>` : ""}${x.warn ? `<small class="vid-warn">⚠️ ${esc(x.warn)}</small>` : ""}</span></a>`;
+      const card = x => `<div class="vid-item"><a class="vid-card" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.id)}${x.t ? "&t=" + encodeURIComponent(x.t) : ""}" target="_blank" rel="noopener">
+          <span class="vid-thumb"><i class="fa-solid fa-play"></i>${x.dur ? `<em>${esc(x.dur)}</em>` : ""}</span>
+          <span class="vid-body"><b>${esc(x.title)}</b><small>${esc(x.channel || "")}${x.lang === "ar" ? " • عربي" : x.lang === "en" ? " • English" : ""}</small>${x.covers ? `<small class="vid-covers">بيشرح: ${esc(x.covers)}</small>` : ""}${x.warn ? `<small class="vid-warn">⚠️ ${esc(x.warn)}</small>` : ""}</span></a>${x.drive ? `<div class="vid-save" data-vid="${esc(x.id)}"></div>` : ""}</div>`;
       return `<div class="glass-card mat-section" id="videos-card">
-          <h3><i class="fa-brands fa-youtube"></i> ${esc(v.titleAr || "فيديوهات شرح")}</h3>
+          <h3><i class="fa-solid fa-circle-play"></i> ${esc(v.titleAr || "فيديوهات شرح")}</h3>
           <p class="mat-note">${esc(v.noteAr || "")}</p>
-          ${v.download && /^https:\/\/drive\.google\.com\//.test(v.download.url) ? `<div class="vid-dl"><a class="btn-primary" href="${esc(v.download.url)}" target="_blank" rel="noopener"><i class="fa-solid fa-download"></i> ${esc(v.download.titleAr || "حمّل الفيديوهات")}</a><small class="mat-note">${esc(v.download.noteAr || "")}</small></div>` : ""}
+          ${v.download && /^https:\/\/drive\.google\.com\//.test(v.download.url) ? `<p class="mat-note">دوس على الفيديو يشتغل هنا جوه المنصة.<br><b data-vid-total></b></p>${window.DIPVideos ? DIPVideos.guideHTML() : ""}<p class="alert-warning-mini" data-vid-note hidden></p><div class="vid-dl"><a class="btn-secondary btn-sm" href="${esc(v.download.url)}" target="_blank" rel="noopener"><i class="fa-solid fa-download"></i> ${esc(v.download.titleAr || "حمّل الفيديوهات")}</a><small class="mat-note">${esc(v.download.noteAr || "")}</small></div>` : ""}
           ${v.groups.map(g => { const core = g.items.filter(x => x.core), more = g.items.filter(x => !x.core); const main = core.length ? core : more.splice(0, 1);
             return `<div class="vid-group"><div class="vid-gtitle">${esc(g.titleAr)}</div><div class="vid-list">${main.map(card).join("")}</div>${more.length ? `<details class="vid-more"><summary>محتاج شرح زيادة؟ (${more.length} فيديو)</summary><div class="vid-list">${more.map(card).join("")}</div></details>` : ""}</div>`; }).join("")}
-          <p class="mat-note" style="margin-top:8px">${navigator.onLine ? "" : "✈️ الفيديوهات محتاجة نت."}</p>
         </div>`;
     },
 

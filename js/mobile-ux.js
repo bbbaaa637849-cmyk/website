@@ -185,11 +185,14 @@
     const fab = document.createElement("div");
     fab.className = "reader-size-ctrl reader-fab";
     fab.setAttribute("title", "حجم خط القراءة");
-    fab.innerHTML = '<button type="button" class="reader-btn" data-reader-dec aria-label="تصغير الخط">A-</button>' +
+    fab.innerHTML = '<button type="button" class="reader-btn fab-toggle" aria-label="حجم الخط" aria-expanded="false">Aa</button>' +
+      '<button type="button" class="reader-btn" data-reader-dec aria-label="تصغير الخط">A-</button>' +
       '<span class="reader-label" data-reader-label>100%</span>' +
       '<button type="button" class="reader-btn" data-reader-inc aria-label="تكبير الخط">A+</button>';
     fab.querySelector("[data-reader-dec]").addEventListener("click", () => window.DIPReader.step(-1));
     fab.querySelector("[data-reader-inc]").addEventListener("click", () => window.DIPReader.step(1));
+    const tg = fab.querySelector(".fab-toggle");
+    tg.addEventListener("click", () => tg.setAttribute("aria-expanded", String(fab.classList.toggle("open"))));
     document.body.appendChild(fab);
     let ticking = false;
     window.addEventListener("scroll", () => {

@@ -3,7 +3,7 @@
    - Notes page images, lecture PDFs and fonts are cached the first time they're opened (or via "save for offline").
    - /api/* (AI chat, arena) always goes to the network; it is never cached.
    Bump VERSION on every deploy that changes shell files. Student data (localStorage/IndexedDB) is never touched. */
-const VERSION = "2026-12-10i";
+const VERSION = "2026-12-10j";
 const SHELL = "dip-shell-" + VERSION;
 const RUNTIME = "dip-runtime-v1"; // long-lived: page images, PDFs, fonts (not wiped on updates)
 
@@ -13,7 +13,7 @@ const SHELL_FILES = [
   "js/offline.js", "js/data-textbook-rag.js", "js/data-textbook-rag-ch456.js", "js/data-chapters.js",
   "js/data-questions.js", "js/data-quiz1-real.js", "js/data-questions-ch456.js", "js/data-essays.js",
   "js/data-essays-ch123.js", "js/labs.js", "js/data-course-pack.js", "js/syllabus-search.js", "js/agent-files.js", "js/agent.js", "js/arena.js", "js/app.js", "js/mobile-ux.js",
-  "js/themes.js", "js/agent-ui.js", "js/print.js", "js/exam-plus.js", "js/materials.js", "js/video-player.js", "js/labs-456.js", "js/study-tools.js",
+  "js/themes.js", "js/agent-ui.js", "js/print.js", "js/exam-plus.js", "js/materials.js", "js/video-player.js", "js/app-tab.js", "js/labs-456.js", "js/study-tools.js",
   "vendor/katex/katex.min.css", "vendor/katex/katex.min.js", "vendor/katex/contrib/auto-render.min.js",
   "vendor/katex/contrib/copy-tex.min.js", "vendor/fontawesome/css/all.min.css",
   "vendor/fontawesome/webfonts/fa-solid-900.woff2", "vendor/fontawesome/webfonts/fa-regular-400.woff2",

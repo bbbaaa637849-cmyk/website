@@ -54,6 +54,9 @@
         </div>
       </div>
 
+      <!-- Phones: the bottom bar is full, so the app tab opens from the header -->
+      <button type="button" class="app-tab-btn btn-chip" onclick="DIPApp.switchTab('app')"><i class="fa-solid fa-mobile-screen-button"></i> التطبيق</button>
+
       <!-- Desktop Navigation -->
       <nav class="desktop-nav-links">
         <button class="nav-btn active" data-tab="study" onclick="DIPApp.switchTab('study')">
@@ -76,6 +79,9 @@
         </button>
         <button class="nav-btn" data-tab="materials" onclick="DIPApp.switchTab('materials')">
           <i class="fa-solid fa-box-archive"></i> الماتريال
+        </button>
+        <button class="nav-btn" data-tab="app" onclick="DIPApp.switchTab('app')">
+          <i class="fa-solid fa-mobile-screen-button"></i> التطبيق
         </button>
       </nav>
 
@@ -252,6 +258,11 @@
       <div id="materials-root"><div class="glass-card text-muted">جاري التحميل...</div></div>
     </section>
 
+    <!-- TAB 7: INSTALL AS AN APP + OFFLINE DOWNLOADS -->
+    <section id="tab-app" class="tab-section">
+      <div id="app-root"><div class="glass-card text-muted">جاري التحميل...</div></div>
+    </section>
+
   </main>
 
   <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
@@ -369,6 +380,7 @@
   <script src="js/exam-plus.js"></script>
   <script src="js/materials.js"></script>
   <script src="js/video-player.js"></script>
+  <script src="js/app-tab.js"></script>
   <script src="js/labs-456.js"></script>
   <script src="js/study-tools.js"></script>
 </body>
