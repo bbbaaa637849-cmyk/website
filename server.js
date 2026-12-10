@@ -6,6 +6,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import chatHandler from './api/chat.js';
 
@@ -61,13 +62,13 @@ function saveArena() {
 setInterval(saveArena, 5000).unref();
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { saveArena(); process.exit(0); });
 
-function readBody(req) {
+function readBody(req, max = MAX_BODY) {
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];
     req.on('data', c => {
       size += c.length;
-      if (size > MAX_BODY) { reject(Object.assign(new Error('Body too large'), { status: 413 })); req.destroy(); return; }
+      if (size > max) { reject(Object.assign(new Error('Body too large'), { status: 413 })); req.destroy(); return; }
       chunks.push(c);
     });
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
@@ -195,6 +196,74 @@ function compressedCache(file, stat, enc) {
   return buf;
 }
 
+// ---- Midterm recall box ----
+// Students write what they remember from the midterm; the owner reviews it in recall-admin.html.
+// Nothing here is shown to students. No names or IP addresses are stored.
+const RECALL_FILE = path.join(DATA_DIR, 'recall.json');
+const RECALL_MAX = 3000;
+let recallItems = [];
+let recallReady = true;
+for (const f of [RECALL_FILE, RECALL_FILE + '.bak']) {
+  if (!fs.existsSync(f)) continue;
+  try { const a = JSON.parse(fs.readFileSync(f, 'utf8')); if (Array.isArray(a)) { recallItems = a; recallReady = true; break; } } catch { /* try the backup */ }
+  recallReady = false;   // a file exists but cannot be read: never overwrite it
+  console.error('recall file unreadable:', f);
+}
+function saveRecall(items) {
+  const tmp = RECALL_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(items));
+  if (fs.existsSync(RECALL_FILE)) fs.copyFileSync(RECALL_FILE, RECALL_FILE + '.bak');
+  fs.renameSync(tmp, RECALL_FILE);
+  recallItems = items;
+}
+// Counters live in memory only. Many students share one university IP, so the limit is not tight.
+const hits = new Map();
+function tooMany(kind, req, limit, add = true) {
+  const ip = String(req.headers['x-real-ip'] || '').trim() || String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() || req.socket.remoteAddress || '?';
+  const now = Date.now(), key = kind + ':' + ip, recent = (hits.get(key) || []).filter(t => now - t < 3600000);
+  if (hits.size > 5000) for (const [k, v] of hits) if (now - v[v.length - 1] > 3600000) hits.delete(k);
+  if (recent.length >= limit) return true;
+  if (add) hits.set(key, [...recent, now]);
+  return false;
+}
+function isAdmin(req) {
+  const h = s => crypto.createHash('sha256').update(String(s)).digest();
+  return crypto.timingSafeEqual(h(req.headers['x-admin-key'] || ''), h(encodeURIComponent(process.env.RECALL_ADMIN_KEY.trim())));
+}
+async function handleRecall(req, res, review) {
+  res.setHeader('Cache-Control', 'no-store');
+  const fail = (code, error) => sendJson(res, code, { error });
+  const body = async () => { const b = JSON.parse(await readBody(req, 20000)); if (!b || typeof b !== 'object') throw new Error('bad'); return b; };
+
+  if (req.method === 'POST' && !review) {
+    let b;
+    try { b = await body(); } catch (e) { return fail(e.status === 413 ? 413 : 400, 'الرسالة مش مفهومة. جرب تاني.'); }
+    const raw = typeof b.text === 'string' ? b.text : '';
+    const text = raw.replace(/<\/?[a-z][^>]*>/gi, ' ').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim();
+    if (text.length < 3) return fail(400, 'اكتب اللي فاكره الأول.');
+    if (text.length > 1000) return fail(400, 'النص أطول من 1000 حرف. قسمه على مرتين.');
+    if (!recallReady || recallItems.length >= RECALL_MAX) return fail(503, 'الصندوق مش متاح دلوقتي.');
+    if (tooMany('recall', req, 20)) return fail(429, 'بعتوا كتير في وقت قصير. جربوا بعد ساعة.');
+    const chapter = Number(b.chapter);
+    const item = { id: crypto.randomUUID(), text, chapter: Number.isInteger(chapter) && chapter >= 1 && chapter <= 6 ? chapter : null, ts: Date.now(), status: 'pending' };
+    try { saveRecall([...recallItems, item]); } catch (e) { console.error('recall save failed:', e.message); return fail(503, 'ما اتحفظش. جرب تاني بعد شوية.'); }
+    return sendJson(res, 200, { ok: true });
+  }
+  if (!(review ? req.method === 'POST' : req.method === 'GET')) return fail(405, 'Method not allowed');
+
+  // Owner only from here
+  if (!process.env.RECALL_ADMIN_KEY || process.env.RECALL_ADMIN_KEY.length < 8) return fail(503, 'لسه مفيش مفتاح مراجعة. ضيف RECALL_ADMIN_KEY (8 حروف على الأقل) في Railway.');
+  if (tooMany('admin', req, 10, false)) return fail(429, 'محاولات غلط كتير. جرب بعد ساعة.');
+  if (!isAdmin(req)) { tooMany('admin', req, 10); return fail(401, 'المفتاح غلط.'); }
+  if (!review) return sendJson(res, 200, recallItems);
+  let b;
+  try { b = await body(); } catch { return fail(400, 'الطلب مش مفهوم.'); }
+  if (!['pending', 'approved', 'rejected'].includes(b.status)) return fail(400, 'حالة مش معروفة.');
+  if (!recallItems.some(x => x.id === b.id)) return fail(404, 'الرسالة مش موجودة.');
+  try { saveRecall(recallItems.map(x => x.id === b.id ? { ...x, status: b.status } : x)); } catch (e) { console.error('recall save failed:', e.message); return fail(503, 'ما اتحفظش. جرب تاني.'); }
+  return sendJson(res, 200, { ok: true });
+}
+
 // ---- Course videos ----
 // Hosted only with the channels' permission. Files live on the volume (DATA_DIR/videos/<YouTube id>.mp4), never in Git.
 const VIDEO_DIR = path.join(DATA_DIR, 'videos');
@@ -242,6 +311,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (urlPath === '/api/chat') return await handleChat(req, res);
     if (urlPath === '/api/arena') return await handleArena(req, res);
+    if (urlPath === '/api/recall' || urlPath === '/api/recall/review') return await handleRecall(req, res, urlPath.endsWith('/review'));
     if (urlPath === '/api/videos') return listVideos(res);
     const vid = /^\/media\/videos\/([\w-]{11})\.mp4$/.exec(urlPath);
     if (vid) return serveVideo(req, res, vid[1], url.searchParams.has('dl'));

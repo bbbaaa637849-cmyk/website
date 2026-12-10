@@ -74,6 +74,9 @@ The notes are scanned images with no text layer. OCR text is fine for prose; equ
   - `js/labs-456.js` + `css/labs-456.css` (`DIPLabs456`): labs for Ch1, 4, 5, 6; wraps `DIPLabs.renderAllLabs` and `DIPApp.renderStudyHub`.
   - `js/video-player.js`: plays Materials videos in the site (youtube-nocookie embed). 10 of the 20 videos have embedding disabled by their channel (`YOUTUBE_ONLY`) and open on YouTube. Own copies: `DATA_DIR/videos/<id>.mp4` (Railway volume, never Git), only for channels the owner says gave permission; `server.js` lists them at `/api/videos` and streams `/media/videos/<id>.mp4` with Range, `?dl=1` downloads. Upload: `railway volume files upload`.
 
+  - `js/study-tools.js` (`DIPStudy`) + `css/study-tools.css`: hub at the top of the Exams tab: study plan to the exam date (`dip_plan_v1`; start date is fixed on first open, re-planning keeps finished pages), mistakes notebook (`dip_mistakes_v2`, two correct answers in a row to leave), 44 flashcards (`dip_flash_v1`) and 24 trap pairs (`dip_traps_v1`), timed simulation of 15 predicted MCQs (`dip_sim_history_v1`; real and old-professor questions excluded), recall form. Card ids come from their order: add new cards at the end only.
+  - Midterm recall box (exam date: 2027-01-21): students send what they remember with `POST /api/recall` `{text, chapter?}` (20/hour per IP, no names or IPs stored, saved in `DATA_DIR/recall.json` + `.bak`). The owner reviews in `recall-admin.html` with the `RECALL_ADMIN_KEY` Railway variable, sent in the `x-admin-key` header. Student reports are hearsay: use only approved ones, and never present them as the real midterm.
+
 ## 5. Status
 - Ch1–6 all in the site. Essays for Ch4–6 in the Essays tab; predicted_essays_ch4/5/6.md remain the source of truth for that data.
 - Ch4–6 MCQs done (2026-12-10). Lecture slides are a secondary teaching aid; the notes stay the primary source.
