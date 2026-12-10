@@ -116,3 +116,46 @@ body.save-data * { animation: none !important; transition: none !important; }
 .vid-warn { color: #f59e0b !important; }
 .vid-gtitle { padding: 10px 12px 6px; font-weight: 800; }
 .vid-more summary { cursor: pointer; padding: 0 12px 10px; font-size: 0.82rem; color: var(--accent-indigo); font-weight: 700; }
+
+/* ---------- Files in the AI professor chat (js/agent-files.js) ---------- */
+.agent-image-preview-bar { flex-wrap: wrap; }
+.file-chips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; max-width: 100%; margin-bottom: 4px; }
+.file-chip { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 36px; padding: 4px 10px; border-radius: 10px; background: var(--bg-secondary); color: var(--text-primary); border: 1px solid rgba(var(--accent-rgb), 0.35); font-size: 0.84rem; }
+.file-chip > i { color: var(--accent-text); }
+.file-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 46vw; }
+.file-chip small, .file-hint, .file-note { color: var(--text-secondary); }
+.file-chip button { display: grid; place-items: center; width: 32px; height: 32px; margin-inline-end: -6px; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+.file-chip button:hover { background: rgba(var(--accent-rgb), 0.14); }
+.file-hint { flex-basis: 100%; font-size: 0.78rem; line-height: 1.6; }
+.file-note { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border-glass); font-size: 0.8rem; line-height: 1.7; overflow-wrap: anywhere; }
+.agent-input-bar.is-drop { outline: 2px dashed rgb(var(--accent-rgb)); outline-offset: -4px; }
+
+/* ---------- Study pack (Study tab) ---------- */
+.pack-card { padding: 20px; margin-top: 16px; }
+.pack-card h3 { font-size: 1.25rem; margin-bottom: 6px; }
+.pack-card > h4 { margin: 20px 0 10px; }
+.pack-main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; margin-top: 16px; }
+.pack-main article { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 14px; border: 1px solid rgba(var(--accent-rgb), 0.3); background: rgba(var(--accent-rgb), 0.06); }
+.pack-main article h4 i { color: var(--accent-text); margin-inline-end: 4px; }
+.pack-main article small, .pack-row small { color: var(--text-secondary); }
+.pack-main article p { line-height: 1.75; font-size: 0.92rem; }
+.pack-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 8px; }
+.pack-btns a { flex: 1 1 130px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-decoration: none; font-size: 0.9rem; }
+.pack-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; }
+.pack-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border-glass); color: var(--text-primary); text-decoration: none; }
+.pack-row:hover { border-color: rgba(var(--accent-rgb), 0.5); }
+.pack-row span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pack-row i { color: var(--accent-text); }
+
+/* ---------- Video player (js/video-player.js) ---------- */
+.vid-where { color: var(--accent-text) !important; font-weight: 700; }
+.vid-player { width: min(960px, calc(100vw - 20px)); max-width: none; margin: auto; padding: 0; border: 1px solid var(--border-glass); border-radius: 14px; background: var(--bg-secondary); color: var(--text-primary); overflow: hidden; }
+.vid-player::backdrop { background: rgba(0, 0, 0, 0.75); }
+.vid-player header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; }
+.vid-player header button { width: 44px; height: 44px; border: 0; background: transparent; color: inherit; font-size: 1.1rem; cursor: pointer; }
+.vid-frame { aspect-ratio: 16 / 9; max-height: 75vh; width: 100%; background: #000; }
+.vid-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+.vid-player p { padding: 10px 14px; font-size: 0.84rem; line-height: 1.7; color: var(--text-secondary); }
+.vid-player p a { color: var(--accent-text); }
+.vid-frame video { width: 100%; height: 100%; display: block; background: #000; }
+.vid-player p a.btn-primary { display: inline-flex; align-items: center; min-height: 44px; color: #fff; text-decoration: none; margin-inline-end: 8px; }

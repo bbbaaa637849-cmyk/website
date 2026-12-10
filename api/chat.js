@@ -46,7 +46,8 @@ const OPENROUTER_MODELS = [
   { id: 'openrouter/free', vision: false }
 ].filter(m => m.id.endsWith(':free') || m.id === 'openrouter/free');
 
-const MAX_CONTEXT_CHARS = 16000;
+const MAX_CONTEXT_CHARS = 20000;
+const MAX_IMAGES = 4;            // pages of a scanned file, or several pictures
 const TOTAL_DEADLINE_MS = process.env.VERCEL ? 55000 : 100000;   // stop trying new models after this (Vercel stops at 60 s; the browser waits 150 s)
 const PER_CALL_TIMEOUT_MS = 45000;
 
@@ -99,8 +100,12 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
 
-  const { prompt, history = [], imageBase64, context } = req.body || {};
-  if (!prompt && !imageBase64) return res.status(400).json({ error: 'Missing prompt or image' });
+  const { prompt, history = [], imageBase64, extraImages, context } = req.body || {};
+  // data: URLs of pictures only (never a link the server or a provider would have to fetch)
+  const images = [imageBase64, ...(Array.isArray(extraImages) ? extraImages : [])]
+    .filter(x => typeof x === 'string' && x).map(x => (x.startsWith('data:') ? x : `data:image/jpeg;base64,${x}`))
+    .filter(x => /^data:image\/[a-z+.-]+;base64,/i.test(x)).slice(0, MAX_IMAGES);
+  if (!prompt && !images.length) return res.status(400).json({ error: 'Missing prompt or image' });
 
   const systemPrompt = buildSystemPrompt(context);
   const started = Date.now();
@@ -118,7 +123,7 @@ export default async function handler(req, res) {
       if (badGeminiKeys.has(keyIndex) || timeLeft() < 5000) continue;
       try {
         const ms = Math.min(GEMINI_CALL_TIMEOUT_MS, timeLeft() - 1500);
-        const text = await callGemini(GEMINI_KEYS[keyIndex], model, prompt, history, imageBase64, systemPrompt, ms);
+        const text = await callGemini(GEMINI_KEYS[keyIndex], model, prompt, history, images, systemPrompt, ms);
         if (text && foreignCount(text) > 3) {
           tried.push(`gemini/${model}#${keyIndex}: foreign-script`);
           if (!lastResort) lastResort = { reply: text, provider: 'gemini', model, keyIndex };
@@ -147,13 +152,13 @@ export default async function handler(req, res) {
   const badORKeys = new Set();
   for (const m of restingLast(OPENROUTER_MODELS, x => x.id)) {
     if (!OPENROUTER_KEYS.length || timeLeft() < 5000) break;
-    if (imageBase64 && !m.vision) continue;
+    if (images.length && !m.vision) continue;
     let modelMissing = false;
     for (let i = 0; i < OPENROUTER_KEYS.length && !modelMissing; i++) {
       const keyIndex = (currentORIndex + i) % OPENROUTER_KEYS.length;
       if (badORKeys.has(keyIndex) || timeLeft() < 5000) continue;
       try {
-        const text = await callOpenRouter(OPENROUTER_KEYS[keyIndex], m, prompt, history, imageBase64, systemPrompt, Math.min(PER_CALL_TIMEOUT_MS, timeLeft() - 1500));
+        const text = await callOpenRouter(OPENROUTER_KEYS[keyIndex], m, prompt, history, images, systemPrompt, Math.min(PER_CALL_TIMEOUT_MS, timeLeft() - 1500));
         if (text && foreignCount(text) > 3) {
           tried.push(`openrouter/${m.id}#${keyIndex}: foreign-script`);
           if (!lastResort) lastResort = { reply: text, provider: 'openrouter', model: m.id, keyIndex };
@@ -205,15 +210,14 @@ function trimHistory(history) {
   }));
 }
 
-async function callOpenRouter(apiKey, { id: model, reasoning }, prompt, history, imageBase64, systemPrompt, timeoutMs = PER_CALL_TIMEOUT_MS) {
+async function callOpenRouter(apiKey, { id: model, reasoning }, prompt, history, images, systemPrompt, timeoutMs = PER_CALL_TIMEOUT_MS) {
   const messages = [{ role: 'system', content: systemPrompt }];
   for (const h of trimHistory(history)) messages.push({ role: h.user ? 'user' : 'assistant', content: h.text });
 
-  if (imageBase64) {
+  if (images.length) {
     const content = [];
     if (prompt) content.push({ type: 'text', text: prompt });
-    const imageUrl = imageBase64.startsWith('data:') ? imageBase64 : `data:image/jpeg;base64,${imageBase64}`;
-    content.push({ type: 'image_url', image_url: { url: imageUrl } });
+    for (const url of images) content.push({ type: 'image_url', image_url: { url } });
     messages.push({ role: 'user', content });
   } else {
     messages.push({ role: 'user', content: prompt });
@@ -249,7 +253,7 @@ async function callOpenRouter(apiKey, { id: model, reasoning }, prompt, history,
   return all;
 }
 
-async function callGemini(apiKey, model, prompt, history, imageBase64, systemPrompt, timeoutMs = PER_CALL_TIMEOUT_MS) {
+async function callGemini(apiKey, model, prompt, history, images, systemPrompt, timeoutMs = PER_CALL_TIMEOUT_MS) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const contents = [];
   for (const h of trimHistory(history)) {
@@ -259,12 +263,9 @@ async function callGemini(apiKey, model, prompt, history, imageBase64, systemPro
 
   const parts = [];
   if (prompt) parts.push({ text: prompt });
-  if (imageBase64) {
-    let mimeType = 'image/jpeg';
-    let data = imageBase64;
-    const match = imageBase64.match(/^data:([^;]+);base64,(.+)$/);
-    if (match) { mimeType = match[1]; data = match[2]; }
-    parts.push({ inlineData: { mimeType, data } });
+  for (const url of images) {
+    const comma = url.indexOf(',');
+    parts.push({ inlineData: { mimeType: url.slice(5, url.indexOf(';')), data: url.slice(comma + 1) } });
   }
   contents.push({ role: 'user', parts });
 

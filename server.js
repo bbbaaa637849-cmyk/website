@@ -195,11 +195,56 @@ function compressedCache(file, stat, enc) {
   return buf;
 }
 
+// ---- Course videos ----
+// Hosted only with the channels' permission. Files live on the volume (DATA_DIR/videos/<YouTube id>.mp4), never in Git.
+const VIDEO_DIR = path.join(DATA_DIR, 'videos');
+function listVideos(res) {
+  const out = {};
+  try {
+    for (const f of fs.readdirSync(VIDEO_DIR)) {
+      const m = /^([\w-]{11})\.mp4$/.exec(f);
+      if (m) out[m[1]] = Math.round(fs.statSync(path.join(VIDEO_DIR, f)).size / 1048576);
+    }
+  } catch { /* no videos uploaded yet */ }
+  res.setHeader('Cache-Control', 'no-cache');
+  return sendJson(res, 200, out);
+}
+// Range requests let the player seek and let a broken download resume
+function serveVideo(req, res, id, download) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+  const file = path.join(VIDEO_DIR, id + '.mp4');
+  let stat;
+  try { stat = fs.statSync(file); } catch { res.writeHead(404); return res.end('Not found'); }
+  const headers = { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=604800',
+    'Last-Modified': stat.mtime.toUTCString() };
+  if (download) headers['Content-Disposition'] = `attachment; filename="DIP-${id}.mp4"`;
+  let start = 0, end = stat.size - 1, status = 200;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''));
+  if (m && (m[1] || m[2])) {
+    start = m[1] ? Number(m[1]) : Math.max(0, stat.size - Number(m[2]));
+    if (m[1] && m[2]) end = Math.min(end, Number(m[2]));
+    if (start > end) { res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` }); return res.end(); }
+    status = 206;
+    headers['Content-Range'] = `bytes ${start}-${end}/${stat.size}`;
+  }
+  headers['Content-Length'] = end - start + 1;
+  res.writeHead(status, headers);
+  if (req.method === 'HEAD') return res.end();
+  const stream = fs.createReadStream(file, { start, end });
+  stream.on('error', () => res.destroy());
+  res.on('close', () => stream.destroy());   // the student closed the player: stop reading
+  stream.pipe(res);
+}
+
 const server = http.createServer(async (req, res) => {
-  const urlPath = new URL(req.url, 'http://localhost').pathname;
+  const url = new URL(req.url, 'http://localhost');
+  const urlPath = url.pathname;
   try {
     if (urlPath === '/api/chat') return await handleChat(req, res);
     if (urlPath === '/api/arena') return await handleArena(req, res);
+    if (urlPath === '/api/videos') return listVideos(res);
+    const vid = /^\/media\/videos\/([\w-]{11})\.mp4$/.exec(urlPath);
+    if (vid) return serveVideo(req, res, vid[1], url.searchParams.has('dl'));
     if (urlPath === '/healthz') return sendJson(res, 200, { ok: true, arena: arenaCompetitors.size, persistent: !!process.env.RAILWAY_VOLUME_MOUNT_PATH || !!process.env.DATA_DIR });
     return serveStatic(req, res, urlPath);
   } catch (e) {

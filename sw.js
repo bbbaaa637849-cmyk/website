@@ -3,17 +3,17 @@
    - Notes page images, lecture PDFs and fonts are cached the first time they're opened (or via "save for offline").
    - /api/* (AI chat, arena) always goes to the network; it is never cached.
    Bump VERSION on every deploy that changes shell files. Student data (localStorage/IndexedDB) is never touched. */
-const VERSION = "2026-12-10e";
+const VERSION = "2026-12-10f";
 const SHELL = "dip-shell-" + VERSION;
 const RUNTIME = "dip-runtime-v1"; // long-lived: page images, PDFs, fonts (not wiped on updates)
 
 const SHELL_FILES = [
   "./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
-  "css/styles.css", "css/mobile.css", "css/themes.css", "css/agent-chat.css", "css/plus.css",
+  "css/styles.css", "css/mobile.css", "css/themes.css", "css/agent-chat.css", "css/plus.css", "css/labs-456.css",
   "js/offline.js", "js/data-textbook-rag.js", "js/data-textbook-rag-ch456.js", "js/data-chapters.js",
   "js/data-questions.js", "js/data-quiz1-real.js", "js/data-questions-ch456.js", "js/data-essays.js",
-  "js/data-essays-ch123.js", "js/labs.js", "js/agent.js", "js/arena.js", "js/app.js", "js/mobile-ux.js",
-  "js/themes.js", "js/agent-ui.js", "js/print.js", "js/exam-plus.js", "js/materials.js",
+  "js/data-essays-ch123.js", "js/labs.js", "js/data-course-pack.js", "js/syllabus-search.js", "js/agent-files.js", "js/agent.js", "js/arena.js", "js/app.js", "js/mobile-ux.js",
+  "js/themes.js", "js/agent-ui.js", "js/print.js", "js/exam-plus.js", "js/materials.js", "js/video-player.js", "js/labs-456.js",
   "vendor/katex/katex.min.css", "vendor/katex/katex.min.js", "vendor/katex/contrib/auto-render.min.js",
   "vendor/katex/contrib/copy-tex.min.js", "vendor/fontawesome/css/all.min.css",
   "vendor/fontawesome/webfonts/fa-solid-900.woff2", "vendor/fontawesome/webfonts/fa-regular-400.woff2",
@@ -80,12 +80,14 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin === location.origin) {
-    if (url.pathname.startsWith("/api/") || url.pathname === "/healthz") return; // network only
+    if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/media/") || url.pathname === "/healthz") return; // network only
     if (req.mode === "navigate") return event.respondWith(navigate(req));
-    if (url.pathname.includes("/assets/pages/") || url.pathname.includes("/materials/") || url.pathname.includes("/study_pdfs")) {
+    if (url.pathname.includes("/assets/pages/") || url.pathname.includes("/materials/") ) {
       if (url.pathname.endsWith("manifest.json")) return event.respondWith(fromCacheThenRefresh(req, SHELL, event));
       return event.respondWith(cacheFirst(req, RUNTIME));
     }
+    // Study packs get rebuilt under the same name: cached copy first, refreshed in the background
+    if (url.pathname.includes("/study_pdfs/") || url.pathname.includes("/study_html/")) return event.respondWith(fromCacheThenRefresh(req, RUNTIME, event));
     return event.respondWith(fromCacheThenRefresh(req, SHELL, event));
   }
   if (isFont(url) || isCdn(url)) return event.respondWith(cacheFirst(req, RUNTIME));

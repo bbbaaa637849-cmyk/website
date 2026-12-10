@@ -178,6 +178,7 @@ function Call-OpenRouterDirect($apiKey, $model, $prompt, $history, $imageBase64,
             @{ type = "text"; text = if ($prompt) { $prompt } else { "Read the attached image, extract what is asked and solve it step by step. Answer in Egyptian Arabic." } },
             @{ type = "image_url"; image_url = @{ url = $imgUrl } }
         )
+        foreach ($x in $script:ExtraImages) { $content += @{ type = "image_url"; image_url = @{ url = $x } } }
         $messages += @{ role = "user"; content = $content }
     } else {
         $messages += @{ role = "user"; content = $prompt }
@@ -228,6 +229,9 @@ function Call-GeminiDirect($apiKey, $model, $prompt, $history, $imageBase64, $sy
                 mimeType = $mime
                 data = $raw
             }
+        }
+        foreach ($x in $script:ExtraImages) {
+            if ($x -match '^data:([^;]+);base64,(.+)$') { $parts += @{ inlineData = @{ mimeType = $matches[1]; data = $matches[2] } } }
         }
     }
 
@@ -349,6 +353,7 @@ try {
                 $prompt = $payload.prompt
                 $history = $payload.history
                 $imageBase64 = $payload.imageBase64
+                $script:ExtraImages = @($payload.extraImages | Where-Object { $_ -match '^data:image/' } | Select-Object -First 3)
                 $systemPrompt = Build-SystemPrompt $payload.context
 
                 $started = Get-Date

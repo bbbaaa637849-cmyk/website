@@ -13,6 +13,7 @@ window.DIPAgent = {
   db: null,
   history: [],
   pendingImage: null,
+  pendingFiles: [],   // records from DIPFiles (PDF / Word / PowerPoint / text / extra images)
   isGenerating: false,
 
   async init() {
@@ -71,7 +72,7 @@ window.DIPAgent = {
         id: "welcome_msg",
         role: "assistant",
         timestamp: Date.now(),
-        text: `أهلاً بك يا بطل (**${studentId}**) في **DIP Master Agent** 🤖🔥!\n\nأنا حافظ **المنهج كله: 6 شباتر من مذكرة د. محمد الموجي (من صفحة 6 لصفحة 201)** بالقوانين والرسومات والمسائل، وعارف بصمته في الأسئلة، والفخاخ اللي في المذكرة، والحاجات الملغية!\n\nتقدر تطلب مني أي حاجة دلوقتي:\n- 📸 **ابعتلي صورة أي سؤال أو صفحة أو مسألة** (أو اعمل \`Ctrl+V\` للصق لقطة شاشة) وهقرأها وأحلهالك بالتفصيل خطوة بخطوة!\n- 📝 **اطلب امتحان مفصل على مزاجك:** مثلاً قولي *"اعملي 10 أسئلة من شابتر 1 على النظري فقط"* أو *"10 أسئلة مسائل وقوانين من شابتر 3"*.\n- ✍️ **شباتر 4 و 5 و 6 مقالي:** اسألني *"إيه أهم المقالي المتوقع في شابتر 5؟"* أو *"قارن بين Inverse و Wiener"* أو *"خطوات Canny"*.\n- 💡 **اسألني في أي مفهوم أو قانون:** مثل الفرق بين *Low/Mid/High-level*، *Enhancement vs Restoration*، *Sampling vs Quantization*، *4/8/m-Adjacency*، *Gamma*، *Histogram Equalization*، *Correlation vs Convolution*، *Laplacian*، *Sobel*، أو *Median Filter*!\n- 🧠 **ذاكرتي دائمة:** بحفظ كل أسئلتك وصورك ومستواك ومش بنسى أي حاجة أبداً!`
+        text: `أهلاً بك يا بطل (**${studentId}**) في **DIP Master Agent** 🤖🔥!\n\nأنا حافظ **المنهج كله: 6 شباتر من مذكرة د. محمد الموجي (من صفحة 6 لصفحة 201)** بالقوانين والرسومات والمسائل، وعارف بصمته في الأسئلة، والفخاخ اللي في المذكرة، والحاجات الملغية!\n\nتقدر تطلب مني أي حاجة دلوقتي:\n- 📎 **ابعتلي ملف أو صورة:** PDF أو Word أو PowerPoint أو سكرين شوت (أو \`Ctrl+V\`)، وهقرأه وأشرحهولك وأطابقه مع المذكرة!\n- 📝 **اطلب امتحان مفصل على مزاجك:** مثلاً قولي *"اعملي 10 أسئلة من شابتر 1 على النظري فقط"* أو *"10 أسئلة مسائل وقوانين من شابتر 3"*.\n- ✍️ **شباتر 4 و 5 و 6 مقالي:** اسألني *"إيه أهم المقالي المتوقع في شابتر 5؟"* أو *"قارن بين Inverse و Wiener"* أو *"خطوات Canny"*.\n- 💡 **اسألني في أي مفهوم أو قانون:** مثل الفرق بين *Low/Mid/High-level*، *Enhancement vs Restoration*، *Sampling vs Quantization*، *4/8/m-Adjacency*، *Gamma*، *Histogram Equalization*، *Correlation vs Convolution*، *Laplacian*، *Sobel*، أو *Median Filter*!\n- 🧠 **ذاكرتي دائمة:** بحفظ كل أسئلتك وصورك ومستواك ومش بنسى أي حاجة أبداً!`
       });
     }
   },
@@ -84,48 +85,81 @@ window.DIPAgent = {
         tx.objectStore("messages").put(msg);
       } catch (e) {}
     }
-    try {
-      // Keep last 60 messages in localStorage backup
-      const slim = this.history.slice(-60);
-      localStorage.setItem("dip_agent_chat_history_v1", JSON.stringify(slim));
-    } catch (e) {}
+    this.persistLocal();
     if (window.DIPApp) {
       window.DIPApp.recordAgentInteraction(msg);
     }
   },
 
   setupPasteListener() {
+    const open = () => { if (window.DIPApp && window.DIPApp.currentTab !== "agent") window.DIPApp.switchTab("agent"); };
     document.addEventListener("paste", (e) => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      for (let i = 0; i < items.length; i++) {
-        if (items[i].type.indexOf("image") !== -1) {
-          const file = items[i].getAsFile();
-          if (file) {
-            this.processSelectedImageFile(file);
-            // Switch to agent tab if not already visible
-            if (window.DIPApp && window.DIPApp.currentTab !== "agent") {
-              window.DIPApp.switchTab("agent");
-            }
-          }
-        }
-      }
+      const files = [...(e.clipboardData?.files || [])];
+      if (!files.length) return;
+      // Text copied from Word also carries a picture of itself: keep the text, skip the picture
+      if (e.clipboardData.getData("text/plain").trim()) return;
+      e.preventDefault();
+      this.addFiles(files);
+      open();
     });
+    const box = document.getElementById("tab-agent");
+    const over = on => document.querySelectorAll(".agent-input-bar").forEach(b => b.classList.toggle("is-drop", on));
+    const hasFiles = e => [...(e.dataTransfer?.types || [])].includes("Files");
+    const inChat = e => (box && box.contains(e.target)) || document.body.classList.contains("agent-focus");
+    document.addEventListener("dragover", e => { if (hasFiles(e) && inChat(e)) { e.preventDefault(); over(true); } });
+    document.addEventListener("dragleave", e => { if (!e.relatedTarget) over(false); });
+    document.addEventListener("drop", e => { over(false); if (hasFiles(e) && inChat(e)) { e.preventDefault(); this.addFiles([...e.dataTransfer.files]); } });
   },
 
   handleImageInput(event) {
-    const file = event.target.files && event.target.files[0];
-    if (file) this.processSelectedImageFile(file);
+    const files = [...(event.target.files || [])];
     event.target.value = "";
+    this.addFiles(files);
+  },
+
+  // Any mix of pictures and documents. The first picture keeps the live filter tools.
+  async addFiles(files) {
+    const say = t => window.DIPAgentUI && window.DIPAgentUI.toast(t);
+    for (const file of files) {
+      if (this.pendingFiles.length >= window.DIPFiles.MAX_FILES) { say(`أقصى حاجة ${window.DIPFiles.MAX_FILES} ملفات في الرسالة الواحدة`); break; }
+      const wait = { id: "wait_" + Date.now() + Math.random().toString(36).slice(2, 6), name: file.name || "file", kind: "text", loading: "بقرأ الملف..." };
+      try {
+        wait.kind = window.DIPFiles.kindOf(file);
+        if (wait.kind === "image" && !this.pendingImage && !this._imageLoading) { this.processSelectedImageFile(file); continue; }
+        this.pendingFiles.push(wait);
+        this.renderPendingImagePreview();
+        const rec = await window.DIPFiles.read(file, t => { wait.loading = t; this.renderPendingImagePreview(); });
+        const at = this.pendingFiles.indexOf(wait);
+        if (at >= 0) this.pendingFiles[at] = rec;   // removed by the student while reading: leave it out
+      } catch (e) {
+        this.pendingFiles = this.pendingFiles.filter(f => f !== wait);
+        console.warn("file not read:", e);
+        say(e.friendly ? e.message : "مقدرتش أقرا الملف ده. جرب تحفظه PDF وابعته تاني.");
+      }
+      this.renderPendingImagePreview();
+    }
+  },
+
+  removeFile(id) {
+    this.pendingFiles = this.pendingFiles.filter(f => f.id !== id);
+    this.renderPendingImagePreview();
   },
 
   processSelectedImageFile(file) {
+    this._imageLoading = true;
+    const bad = () => {
+      this._imageLoading = false;
+      if (window.DIPAgentUI) window.DIPAgentUI.toast("الصورة دي مش بتفتح هنا. ابعتها JPG أو PNG.");
+    };
     const reader = new FileReader();
+    reader.onerror = bad;
     reader.onload = (ev) => {
       const img = new Image();
+      img.onerror = bad;
       img.onload = () => {
+        this._imageLoading = false;
         // Compress & analyze image on a canvas
-        const maxDim = 800;
+        const maxDim = 1280;   // small print in a photographed page must stay readable
         let w = img.width, h = img.height;
         if (w > maxDim || h > maxDim) {
           if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
@@ -150,7 +184,7 @@ window.DIPAgent = {
         const meanI = (sumI / totalPx).toFixed(1);
         const contrast = maxI - minI;
 
-        const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.78);
+        const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.72);
         this.pendingImage = {
           dataUrl: compressedDataUrl,
           origW: img.width,
@@ -170,22 +204,24 @@ window.DIPAgent = {
   renderPendingImagePreview() {
     const previewBox = document.getElementById("agent-image-preview");
     if (!previewBox) return;
-    if (!this.pendingImage) {
+    const img = this.pendingImage, files = this.pendingFiles;
+    if (!img && !files.length) {
       previewBox.style.display = "none";
       previewBox.innerHTML = "";
       return;
     }
     previewBox.style.display = "flex";
-    previewBox.innerHTML = `
-      <img src="${this.pendingImage.dataUrl}" alt="Uploaded preview">
+    previewBox.innerHTML = (img ? `
+      <img src="${img.dataUrl}" alt="الصورة المرفقة">
       <div class="preview-meta">
-        <strong>صورة جاهزة للتحليل وحل الأسئلة 📸</strong>
-        <span>الأبعاد: ${this.pendingImage.origW}×${this.pendingImage.origH} | متوسط الشدة: ${this.pendingImage.meanI} | التباين: ${this.pendingImage.contrast}</span>
+        <strong>الصورة جاهزة 📸</strong>
+        <span>${img.origW}×${img.origH} | متوسط الشدة ${img.meanI} | التباين ${img.contrast}</span>
       </div>
-      <button class="btn-icon-danger" onclick="DIPAgent.clearPendingImage()" title="إزالة الصورة">
+      <button class="btn-icon-danger" onclick="DIPAgent.clearPendingImage()" title="إزالة الصورة" aria-label="إزالة الصورة">
         <i class="fa-solid fa-xmark"></i>
-      </button>
-    `;
+      </button>` : "") +
+      (files.length ? `<div class="file-chips">${files.map(f => window.DIPFiles.chip(f, true)).join("")}</div>
+      <small class="file-hint">اكتب سؤالك عن الملف، أو ابعته على طول وهلخصهولك. الأجزاء اللي محتاجها السؤال بتتبعت للذكاء الاصطناعي.</small>` : "");
   },
 
   clearPendingImage() {
@@ -203,20 +239,29 @@ window.DIPAgent = {
     if (this.isGenerating) return;
     const input = document.getElementById("agent-chat-input");
     const rawText = (input?.value || "").trim();
-    if (!rawText && !this.pendingImage) return;
+    if (!rawText && !this.pendingImage && !this.pendingFiles.length) return;
+    if (this._imageLoading || this.pendingFiles.some(f => f.loading)) {
+      if (window.DIPAgentUI) window.DIPAgentUI.toast("ثانية واحدة، لسه بقرأ الملف");
+      return;
+    }
 
     if (input) {
       input.value = "";
       if (window.DIPAgentUI) window.DIPAgentUI.autoResize();
     }
     const attachedImg = this.pendingImage;
+    const files = this.pendingFiles;
+    this.pendingFiles = [];
     this.clearPendingImage();
 
     const userMsg = {
       id: "msg_" + Date.now() + "_u",
       role: "user",
       timestamp: Date.now(),
-      text: rawText || "من فضلك اقرأ هذه الصورة واشرح أو حل السؤال الموجود فيها بالتفصيل.",
+      text: rawText || (files.some(f => f.kind !== "image")
+        ? "لخصلي الملف ده، وقولي إيه اللي فيه داخل في مذكرة د. الموجي وفي أنهي صفحات، ولو فيه أسئلة حلها."
+        : "من فضلك اقرأ هذه الصورة واشرح أو حل السؤال الموجود فيها بالتفصيل."),
+      ...(files.length ? { files } : {}),
       skipIntent: !!opts.skipIntent,
       image: attachedImg ? attachedImg.dataUrl : null,
       imageMeta: attachedImg ? {
@@ -241,7 +286,7 @@ window.DIPAgent = {
     this.userAborted = false;
     this.abortCtrl = new AbortController();
     if (window.DIPAgentUI) window.DIPAgentUI.setGenerating(true);
-    this.showTypingIndicator(attachedImg ? "جاري قراءة الصورة بالـ OCR ومطابقتها مع المذكرة..." : "جاري البحث في صفحات المذكرة وتجهيز الشرح المفصل...");
+    this.showTypingIndicator((userMsg.files || []).length ? "بقرأ ملفك وبطابقه مع المذكرة..." : attachedImg ? "جاري قراءة الصورة بالـ OCR ومطابقتها مع المذكرة..." : "جاري البحث في صفحات المذكرة وتجهيز الشرح المفصل...");
 
     try {
       let ocrText = "";
@@ -250,7 +295,7 @@ window.DIPAgent = {
       }
       if (this.userAborted) throw new Error("USER_ABORT");
 
-      const responseObj = await this.generateProfessorResponse(userMsg.text, attachedImg, ocrText, { skipIntent: !!userMsg.skipIntent });
+      const responseObj = await this.generateProfessorResponse(userMsg.text, attachedImg, ocrText, { skipIntent: !!userMsg.skipIntent, files: userMsg.files || [] });
       if (this.userAborted) throw new Error("USER_ABORT");
 
       let replyText = responseObj.text;
@@ -271,6 +316,7 @@ window.DIPAgent = {
         quizConfig: responseObj.quizConfig || null,
         inlineQuiz: responseObj.inlineQuiz || null,
         matchedPages: responseObj.matchedPages || [],
+        fileNote: responseObj.fileNote || "",
         sourceImage: attachedImg ? attachedImg.dataUrl : null
       };
 
@@ -345,10 +391,15 @@ window.DIPAgent = {
     this.sendQuickPrompt(text, { skipIntent: true });
   },
 
+  // Backup of the last 60 messages. IndexedDB holds everything; file contents are never duplicated here,
+  // and pictures are dropped only if the browser's small storage is full.
   persistLocal() {
+    const last = this.history.slice(-60).map(m => m.files ? { ...m, files: window.DIPFiles.slim(m.files) } : m);
     try {
-      localStorage.setItem("dip_agent_chat_history_v1", JSON.stringify(this.history.slice(-60)));
-    } catch (e) {}
+      localStorage.setItem("dip_agent_chat_history_v1", JSON.stringify(last));
+    } catch (e) {
+      try { localStorage.setItem("dip_agent_chat_history_v1", JSON.stringify(last.map(m => ({ ...m, image: null, sourceImage: null })))); } catch (e2) {}
+    }
   },
 
   async deleteMessage(id) {
@@ -481,127 +532,11 @@ window.DIPAgent = {
     return { count, chapter, category, topicKeyword, rawPrompt: query };
   },
 
-  // Search verbatim 87 textbook pages + structured sections + question bank
-  retrieveTextbookContext(query, ocrText) {
-    const combined = `${query} ${ocrText || ""}`.toLowerCase();
-    const words = combined
-      .replace(/[^\w\u0600-\u06FF\s]/g, " ")
-      .split(/\s+/)
-      .filter(w => w.length > 2);
-
-    // Map Arabic keywords to English textbook terms for high-recall bilingual RAG!
-    const arToEnMap = {
-      "صورة": "image digital pixel",
-      "بكسل": "pixel pel element",
-      "مستويات": "low-level mid-level high-level continuum",
-      "منخفض": "low-level primitive noise contrast sharpening",
-      "متوسط": "mid-level segmentation description classification attributes",
-      "عالي": "high-level making sense cognitive computer vision",
-      "طيف": "electromagnetic spectrum photon gamma x-ray ultraviolet visible infrared radio",
-      "جاما": "gamma ray pet positron bone scan power-law transformation",
-      "بوزيترون": "positron emission tomography pet annihilated two gamma rays",
-      "سينية": "x-ray vacuum tube cathode anode",
-      "فلورية": "ultraviolet fluorescence fluorspar",
-      "بنوك": "banking remote deposit capture signature verification",
-      "تزوير": "forensics forgery iran missile doctored",
-      "تحسين": "enhancement subjective restoration objective",
-      "استعادة": "restoration objective mathematical probabilistic degradation",
-      "تقسيم": "autonomous segmentation difficult",
-      "خصائص": "feature extraction detection description quantitative",
-      "مكونات": "components sensor digitizer alu front-end speed storage",
-      "تخزين": "storage short-term on-line archival megabyte",
-      "حساس": "sensor single photodiode strip ring cat array ccd",
-      "عينات": "sampling coordinate quantization amplitude",
-      "تكميم": "quantization intensity levels",
-      "مركز": "center floor origin top left",
-      "دقة": "spatial resolution dpi intensity false contouring",
-      "كنتور": "false contouring 16 levels",
-      "أنواع": "types binary greyscale true color rgb indexed palette gif",
-      "كلمة": "thousand words 80000 bits 283 100 58",
-      "استيفاء": "interpolation nearest neighbor bilinear bicubic",
-      "جيران": "neighbors n4 nd n8 closed open neighborhood",
-      "تجاور": "adjacency 4-adjacency 8-adjacency m-adjacency mixed",
-      "حدود": "boundary border inner outer closed path",
-      "حافة": "edge local derivative global boundary",
-      "سالبة": "negative l-1-r mammogram",
-      "لوغاريتم": "log transformation dynamic range fourier spectrum",
-      "تباين": "contrast stretching thresholding",
-      "تشريح": "slicing intensity-level bit-plane 194 50%",
-      "هيستوجرام": "histogram equalization normalized table 3.1 4096",
-      "تسوية": "histogram equalization cdf uniform",
-      "ارتباط": "correlation convolution rotated 180 impulse padding",
-      "التفاف": "convolution correlation commutative symmetric",
-      "تنعيم": "smoothing lowpass box filter rank 1 separable gaussian",
-      "جاوس": "gaussian isotropic circularly symmetric separable 6 sigma",
-      "مشتقة": "derivative first second ramp step thick edge zero crossing",
-      "لابلاس": "laplacian isotropic -4 -8 moon",
-      "قناع": "unsharp masking highboost k>1 dark halos",
-      "ميل": "gradient magnitude nonlinear roberts sobel weight 2 contact lens",
-      "وسيط": "median filter order-statistic nonlinear salt-and-pepper 50th percentile",
-      "ملح": "salt-and-pepper impulse noise median",
-      "فورير": "fourier dft transform spectrum phase",
-      "ترددي": "frequency domain fourier dft filtering",
-      "تردد": "frequency domain lowpass highpass",
-      "رنين": "ringing ilpf sinc butterworth",
-      "ضوضاء": "noise gaussian rayleigh erlang exponential uniform impulse periodic",
-      "تشويش": "noise degradation restoration",
-      "استرجاع": "restoration degradation inverse wiener",
-      "وينر": "wiener minimum mean square error",
-      "عكسي": "inverse filtering degradation function",
-      "حواف": "edge detection gradient canny sobel prewitt roberts",
-      "عتبة": "threshold thresholding global basic iterative",
-      "منطقة": "region growing splitting merging quadtree",
-      "مستجمعات": "watershed catchment basins dam",
-      "كاني": "canny edge non-maxima suppression hysteresis"
-    };
-
-    const expandedTerms = [...words];
-    Object.keys(arToEnMap).forEach(arKey => {
-      if (combined.includes(arKey)) {
-        expandedTerms.push(...arToEnMap[arKey].split(" "));
-      }
-    });
-
-    // Score pages
-    const pages = window.DIP_TEXTBOOK_PAGES || [];
-    const scoredPages = pages.map(p => {
-      const txt = p.text.toLowerCase();
-      let score = 0;
-      expandedTerms.forEach(term => {
-        if (term.length > 2 && txt.includes(term)) {
-          score += term.length > 5 ? 3 : 1.5;
-        }
-      });
-      return { page: p.page, chapter: p.chapter, text: p.text, score };
-    }).sort((a, b) => b.score - a.score);
-
-    const topPages = scoredPages.filter(p => p.score > 0).slice(0, 4);
-
-    // Also match closest questions from DIP_QUESTIONS
-    const questions = window.DIP_QUESTIONS || [];
-    const scoredQs = questions.map(q => {
-      const hay = `${q.qEn} ${q.qAr} ${q.expAr} ${q.expEn} ${q.topic}`.toLowerCase();
-      let score = 0;
-      expandedTerms.forEach(term => {
-        if (term.length > 2 && hay.includes(term)) score += 2;
-      });
-      return { q, score };
-    }).sort((a, b) => b.score - a.score).filter(x => x.score > 2).slice(0, 3);
-
-    // Predicted essays (Ch4–6) from Dr. Elmogy's notes
-    const essays = window.DIP_ESSAYS || [];
-    const scoredEssays = essays.map(e => {
-      const qHay = `${e.question}`.toLowerCase();
-      const hay = `${e.question} ${e.modelAnswer.slice(0, 600)}`.toLowerCase();
-      let score = 0;
-      expandedTerms.forEach(term => {
-        if (term.length > 2 && qHay.includes(term)) score += 3;
-        else if (term.length > 3 && hay.includes(term)) score += 1;
-      });
-      return { e, score };
-    }).sort((a, b) => b.score - a.score).filter(x => x.score >= 4).slice(0, 2);
-
-    return { topPages, scoredQs, scoredEssays };
+  // Finds the matching syllabus parts (see syllabus-search.js). History without the current question.
+  retrieveTextbookContext(query, ocrText, inFile = false) {
+    const h = this.history, before = h.length && h[h.length - 1].role === "user" ? h.slice(0, -1) : h;
+    const r = window.DIPSearch.search(query, { history: before, extra: ocrText || "", inFile });
+    return { ...r, scoredQs: [...r.realQs.map(q => ({ q })), ...r.bank.map(x => ({ q: x.ref }))], scoredEssays: r.essays.map(x => ({ e: x.ref })) };
   },
 
   // Compact professor knowledge for the AI: DNA + out-of-scope + key traps (Ch4–6)
@@ -617,7 +552,7 @@ window.DIPAgent = {
     chs.filter(c => !onlyChapters || onlyChapters.includes(Number(c.id))).forEach(c => {
       parts.push(`Chapter ${c.id} (${c.titleEn}, pp. ${c.pages}):\n` +
         `  OUT OF SCOPE: ${(c.outOfScope || []).map(o => o.topic).join("; ")}\n` +
-        `  NOTES TRAPS: ${(c.traps || []).slice(0, 8).map(t => `p.${t.page}: notes say ${t.notesSay} → correct: ${t.correct}`).join(" | ")}`);
+        `  NOTES TRAPS: ${(c.traps || []).slice(0, 10).map(t => `p.${t.page}: notes say ${t.notesSay} → correct: ${t.correct}`).join(" | ")}`);
     });
     return parts.join("\n\n");
   },
@@ -652,7 +587,7 @@ window.DIPAgent = {
 
     // 2. Check if user gives dimensions M x N (e.g., 1024 x 1024 or 512x512)
     const dimMatch = text.match(/(\d{2,5})\s*[x×\*]\s*(\d{2,5})/i);
-    if (dimMatch) {
+    if (dimMatch && /(تخزين|مساح|حجم|بايت|بت\b|ميجا|مركز|منتصف|storage|store|bits?\b|bytes?\b|size|center|centre|megapixel)/i.test(query)) {
       const M = parseInt(dimMatch[1], 10);
       const N = parseInt(dimMatch[2], 10);
       const cx = Math.floor(M / 2);
@@ -673,7 +608,8 @@ window.DIPAgent = {
 
   async generateProfessorResponse(userText, attachedImg, ocrText, opts = {}) {
     // 1. Check if the student is asking for a custom quiz!
-    const quizIntent = (!attachedImg && !opts.skipIntent) ? this.detectQuizIntent(userText) : null;
+    const files = opts.files || [];
+    const quizIntent = (!attachedImg && !files.length && !opts.skipIntent) ? this.detectQuizIntent(userText) : null;
     if (quizIntent && window.DIPApp && ["4", "5", "6"].includes(String(quizIntent.chapter))) {
       const chN = Number(quizIntent.chapter);
       const ess = (window.DIP_ESSAYS || []).filter(e => e.chapter === chN);
@@ -741,33 +677,40 @@ window.DIPAgent = {
       };
     }
 
-    // 2. Retrieve RAG context from our 87 pages & Question Bank
-    const { topPages, scoredQs } = this.retrieveTextbookContext(userText, ocrText);
+    // 2. Files: this message's, or the last uploaded ones when the student is still asking about them
+    const followFiles = files.length ? [] : window.DIPFiles.recent(this.history.slice(0, -1));
+    const useFollow = followFiles.length && (window.DIPFiles.aboutFile(userText) || !window.DIPSearch.search(userText).strong);
+    const fileData = files.length ? await window.DIPFiles.prepare(files, userText)
+      : useFollow ? await window.DIPFiles.prepare(followFiles, userText, { followUp: true }) : null;
+    if (files.length && this.db) {   // keeps rendered pages of a scanned file with its message
+      const m = this.history[this.history.length - 1];
+      if (m && m.files === files) try { this.db.transaction("messages", "readwrite").objectStore("messages").put(m); } catch (e) {}
+    }
+
+    // 3. Find the matching parts of the syllabus
+    const found = this.retrieveTextbookContext(userText, [ocrText, fileData && fileData.search].filter(Boolean).join(" "), !!fileData);
+    const { topPages, scoredQs, scoredEssays, sections, terms } = found;
     const mathSolution = this.tryDeterministicMathSolve(userText, ocrText);
-    const matchedPageNums = topPages.map(p => p.page);
-
     const squeeze = t => String(t || "").replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, "\n").trim();
-    const ragSnippet = topPages.map(p => `[Page ${p.page} - Chapter ${p.chapter}]:\n${squeeze(p.text).slice(0, 1000)}`).join("\n\n");
-    const qSnippet = scoredQs.slice(0, 2).map(item => `Q: ${item.q.qEn}\nCorrect Answer: ${item.q.optionsEn[item.q.answer]}\nExplanation (Page ${item.q.page}): ${item.q.expAr}`).join("\n\n");
+    const matchedPageNums = (found.strong ? topPages.map(p => p.page) : []).slice(0, 4);
 
+    // Checked explanation first (its formulas are right), then the professor's own wording
+    const each = found.wide ? Math.max(450, Math.floor(7000 / Math.max(1, sections.length))) : 0;
+    const packSnippet = sections.map((x, k) => `[Ch${x.ch} — ${x.title}${x.pages ? ` — صفحات ${x.pages}` : ""}]\n${x.text.slice(0, each || (k === 0 ? 3000 : 1400))}`).join("\n\n");
+    const ragSnippet = topPages.map(p => `[Page ${p.page} - Chapter ${p.chapter}]:\n${window.DIPSearch.excerpt(p.text, terms, found.refs.pages.includes(p.page) ? 2400 : 900)}`).join("\n\n");
+    const realSnippet = found.realQs.map(q => `Q${(window.DIP_REAL_QUIZ1 || []).indexOf(q) + 1}: ${q.qEn}\n${q.optionsEn.map((o, k) => `${"ABCD"[k]}) ${o}${k === q.answer ? "  ← الصح" : ""}`).join("\n")}`).join("\n\n");
+    const qSnippet = found.bank.map(({ ref: q }) => `Q: ${q.qEn}\nCorrect Answer: ${q.optionsEn[q.answer]} (Page ${q.page})`).join("\n\n");
     const studentProfile = window.DIPApp ? window.DIPApp.getStudentSummaryForAgent() : "Student ID: DIP-USER";
-
-    const { scoredEssays = [] } = this.retrieveTextbookContext(userText, ocrText);
     const essaySnippet = scoredEssays.map(({ e }, i) =>
-      `[Predicted essay ${e.code} — Ch.${e.chapter}, ${e.priority}, pages ${e.pages}]\nQ: ${e.question}\nWhy predicted: ${e.whyPredicted}\nModel answer:\n${squeeze(e.modelAnswer).slice(0, i === 0 ? 1600 : 700)}`
+      `[Predicted essay ${e.code} — Ch.${e.chapter}, pages ${e.pages}]\nQ: ${e.question}\nModel answer:\n${squeeze(e.modelAnswer).slice(0, i === 0 ? 1200 : 300)}`
     ).join("\n\n");
 
     // Only the chapters this question is about: their traps and limits, not all six every time
-    const topicChapters = [...new Set([...topPages.slice(0, 3).map(p => Number(p.chapter)), ...scoredEssays.map(({ e }) => Number(e.chapter))])].slice(0, 2);
+    const topicChapters = [...new Set([...found.refs.chapters, ...sections.slice(0, 2).map(x => x.ch), ...topPages.slice(0, 2).map(p => Number(p.chapter))])].filter(Boolean).slice(0, 2);
 
     const systemPrompt = `أنت "DIP Master Professor"، المساعد الذكي لمادة Digital Image Processing للدكتور الحالي Prof. Dr. Mohammed Elmogy (د. محمد الموجي) — 2nd year SE & MI, Mansoura FCI 2026/27.
-المنهج = مذكرة د. الموجي فقط، 6 شباتر من صفحة 6 لصفحة 201:
-- Chapter 1: Introduction (Pages 6–21)
-- Chapter 2: Digital Image Fundamentals (Pages 22–44)
-- Chapter 3: Intensity Transformations and Spatial Filtering (Pages 45–92)
-- Chapter 4: Filtering in the Frequency Domain (Pages 93–141) — ينتهي عند Notch filters
-- Chapter 5: Image Restoration (Pages 142–179) — ينتهي عند Wiener filtering
-- Chapter 6: Image Segmentation (Pages 180–201) — Point/Line/Edge detection, Roberts/Prewitt/Sobel, Canny, Basic global thresholding, Region growing, Split & merge, Watershed
+المنهج = مذكرة د. الموجي فقط، 6 شباتر من صفحة 6 لصفحة 201. خريطة المنهج (الموضوع والصفحات):
+${window.DIPSearch.syllabusMap()}
 
 مواضيع مش في المذكرة (ملغية) — ما تشرحهاش كأنها مقررة، ولو الطالب سأل عنها قوله بوضوح إنها مش في مذكرة د. الموجي:
 - Homomorphic filtering (شابتر 4).
@@ -789,8 +732,14 @@ window.DIPAgent = {
 - المسائل: المعطيات ← القانون ← التعويض خطوة بخطوة ← الناتج، وبعدين راجع الناتج بطريقة تانية (المدى من 0 لـ L-1، مجموع معاملات الـ kernel، الوحدات). لو في "حل رياضي دقيق محسوب مسبقاً" تحت، التزم بأرقامه.
 - صورة سؤال: حلها خطوة بخطوة ووضح ليه الإجابة صح وليه كل اختيار تاني غلط.
 
+التحليل قبل الرد (اعمله في سرك وما تكتبهوش):
+- السؤال عن إيه بالظبط؟ وفي أنهي قسم في خريطة المنهج؟ ولو سؤال متابعة (زي "طيب ليه؟") يبقى عن آخر موضوع في المحادثة.
+- اربط الموضوع باللي قبله واللي بعده في المنهج لو ده هيثبت الفهم (زي Laplacian في المكان وفي التردد، أو padding مع convolution).
+- لو الطالب بعت حل، دوّر على أول خطوة غلط وقول عليها بالظبط، وبعدين كمل الصح.
+- لو فيه محتوى رفعه الطالب: جاوب منه هو الأول، واذكر رقم الصفحة أو السلايد في ملفه، وبعدين قارنه بالمذكرة: قول إيه الموجود عند د. الموجي وفي صفحة كام، وإيه اللي برّه المذكرة، ولو معادلة مختلفة (زي مكان 1/MN) نبّه إن الامتحان ماشي بطريقة المذكرة. ما تقولش إنك قريت صفحات مش مبعوتالك.
+
 قواعد الدقة:
-- فكّر قبل ما تكتب: حدد الشابتر والصفحة، وراجع أي معادلة على مقتطفات المذكرة اللي تحت حرف بحرف (الثوابت، مكان 1/MN، الإشارات، الـ indices، P=2M و Q=2N) قبل ما تكتبها.
+- فكّر قبل ما تكتب: حدد الشابتر والصفحة، وراجع أي معادلة على «الشرح المراجَع» اللي تحت حرف بحرف (الثوابت، مكان 1/MN، الإشارات، الـ indices، P=2M و Q=2N) قبل ما تكتبها.
 - ما تخترعش: لو المعلومة مش في المقتطفات ومش متأكد إنها في المذكرة قول كده صراحة. ولو الطالب قال معلومة غلط صحّحه بأدب ووضح ليه.
 - بيانات الدكتور القديم (source: past_exam / امتحانات السنين الماضية) مرجع ثانوي لمستوى الصعوبة بس (10% كحد أقصى)، وما تقدمهاش على إنها أسلوب د. الموجي.
 - الأسئلة الحقيقية الوحيدة من د. الموجي هي الـ 15 سؤال بتوع Quiz 1 (Model 1، ثلثهم Ch3 Sharpening والباقي Ch4 لحد الـ Lowpass). أي سؤال تاني في المنصة (MCQ أو مقالي) توقّع، فما تقولش أبداً إن الدكتور سأل سؤال متوقع.
@@ -798,16 +747,17 @@ window.DIPAgent = {
 - اللغة: اكتب بالعربي (عامية مصرية) والمصطلحات بالإنجليزي بس. ممنوع تماماً أي لغة أو حروف تانية (صيني، ياباني، روسي، هندي...) حتى لو كلمة واحدة.
 ${window.DIPAgentUI ? window.DIPAgentUI.memoryPromptBlock() : ""}
 
-مقتطفات الصفحات المطابقة من المذكرة:
-${ragSnippet || "مفيش صفحات مطابقة. استخدم معرفتك بالمنهج والتزم بحدوده."}
+الشرح المراجَع للجزء ده (المعادلات هنا متراجعة على صور صفحات المذكرة، اعتمد عليها):
+${packSnippet || "مفيش جزء مطابق. استخدم خريطة المنهج والتزم بحدودها."}
 
-${mathSolution ? `حل رياضي دقيق محسوب مسبقاً:\n${mathSolution}` : ""}
+${realSnippet ? `أسئلة حقيقية من Quiz 1 ليها علاقة بالسؤال:\n${realSnippet}\n` : ""}
+${ragSnippet ? `كلام المذكرة نفسه (مقروء آلياً، فالمعادلات ممكن تكون مشوهة. خد منه الصياغة والتعريفات):\n${ragSnippet}` : ""}
 
+${mathSolution ? `حل رياضي دقيق محسوب مسبقاً:\n${mathSolution}\n` : ""}
 ${this.buildProfessorKnowledge(topicChapters)}
 
-${essaySnippet ? `أسئلة مقالية متوقعة مطابقة (من تحليل مذكرة د. الموجي):\n${essaySnippet}\n` : ""}
-
-${qSnippet ? `أسئلة مطابقة من بنك الأسئلة:\n${qSnippet}` : ""}`;
+${essaySnippet ? `أسئلة مقالية متوقعة مطابقة (توقع من المنصة):\n${essaySnippet}\n` : ""}
+${qSnippet ? `أسئلة متوقعة من بنك الأسئلة:\n${qSnippet}` : ""}`;
 
     let userContent = userText;
     if (attachedImg) {
@@ -817,7 +767,11 @@ ${qSnippet ? `أسئلة مطابقة من بنك الأسئلة:\n${qSnippet}` 
       }
     }
 
-    // 3. Call Serverless / Local AI Endpoint (/api/chat) with Key Rotation & Vision Support
+    if (fileData) userContent += `\n\n${fileData.text}`;
+    const images = [...(attachedImg ? [attachedImg.dataUrl] : []), ...(fileData ? fileData.images : [])].slice(0, window.DIPFiles.MAX_IMAGES);
+    const fileNote = fileData ? fileData.note : "";
+
+    // 4. Call Serverless / Local AI Endpoint (/api/chat) with Key Rotation & Vision Support
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 150000);
@@ -825,14 +779,15 @@ ${qSnippet ? `أسئلة مطابقة من بنك الأسئلة:\n${qSnippet}` 
 
       const payload = {
         prompt: userContent,
-        context: systemPrompt.slice(0, 16000),
+        context: systemPrompt.slice(0, 20000),
         // The current question travels in `prompt`, so it is left out here; older turns are shortened
         history: this.history.slice(0, this.history.length && this.history[this.history.length - 1].role === "user" ? -1 : undefined)
           .slice(-5).map((m, i, a) => ({
             sender: m.role === 'assistant' ? 'assistant' : 'user',
             text: squeeze(m.text).slice(0, i === a.length - 1 ? 1500 : 500)
           })),
-        imageBase64: attachedImg ? attachedImg.dataUrl : null
+        imageBase64: images[0] || null,
+        extraImages: images.slice(1)
       };
 
       const response = await fetch("/api/chat", {
@@ -851,7 +806,7 @@ ${qSnippet ? `أسئلة مطابقة من بنك الأسئلة:\n${qSnippet}` 
           if (mathSolution && !finalOut.includes(mathSolution.slice(0, 30))) {
             finalOut = mathSolution + "\n\n---\n\n" + finalOut;
           }
-          return { text: finalOut, matchedPages: matchedPageNums, model: data.model || data.provider || "" };
+          return { text: finalOut, matchedPages: matchedPageNums, fileNote, model: data.model || data.provider || "" };
         }
       }
     } catch (e) {
@@ -860,8 +815,9 @@ ${qSnippet ? `أسئلة مطابقة من بنك الأسئلة:\n${qSnippet}` 
     }
     if (this.userAborted) throw new Error("USER_ABORT");
 
-    // 4. Secondary fallback: Cloud Reasoning LLM (Pollinations OpenAI-compatible endpoint)
-    try {
+    // 5. Secondary fallback: Cloud Reasoning LLM (Pollinations OpenAI-compatible endpoint)
+    // It is a third-party service with no key, so a question that carries the student's files is not sent to it.
+    if (!fileData && !attachedImg) try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 12000);
       if (this.abortCtrl) this.abortCtrl.signal.addEventListener("abort", () => controller.abort());
@@ -889,7 +845,7 @@ ${qSnippet ? `أسئلة مطابقة من بنك الأسئلة:\n${qSnippet}` 
           if (mathSolution && !finalOut.includes("الحسابات الرياضية")) {
             finalOut = mathSolution + "\n\n---\n\n" + finalOut;
           }
-          return { text: finalOut, matchedPages: matchedPageNums };
+          return { text: finalOut, matchedPages: matchedPageNums, fileNote };
         }
       }
     } catch (e) {
@@ -897,7 +853,8 @@ ${qSnippet ? `أسئلة مطابقة من بنك الأسئلة:\n${qSnippet}` 
     }
 
     return {
-      text: this.buildLocalKnowledgeAnswer(userText, ocrText, topPages, scoredQs, mathSolution, attachedImg),
+      text: (fileData ? "⚠️ **الذكاء الاصطناعي مش متاح دلوقتي، فما قدرتش أحلل ملفك.** الملف محفوظ في الرسالة: اضغط «إعادة التوليد» بعد شوية. ده اللي لقيته في المذكرة عن نفس الموضوع:\n\n" : "") +
+        this.buildLocalKnowledgeAnswer(userText, ocrText, topPages, scoredQs, mathSolution, attachedImg),
       matchedPages: matchedPageNums
     };
   },
@@ -908,7 +865,8 @@ ${qSnippet ? `أسئلة مطابقة من بنك الأسئلة:\n${qSnippet}` 
       topPages = retrieved.topPages;
       scoredQs = retrieved.scoredQs;
     }
-    const localEssays = this.retrieveTextbookContext(userText, ocrText).scoredEssays || [];
+    const local = this.retrieveTextbookContext(userText, ocrText);
+    const localEssays = (local.scoredEssays || []).slice(0, 1);
 
     let parts = [];
     if (attachedImg) {
@@ -923,6 +881,10 @@ ${qSnippet ? `أسئلة مطابقة من بنك الأسئلة:\n${qSnippet}` 
     if (mathSolution) {
       parts.push(mathSolution);
     }
+
+    (local.sections || []).slice(0, local.wide ? 12 : 2).forEach(x => {
+      parts.push(`📘 **${x.title}${x.pages ? ` (صـ ${x.pages})` : ""}**\n\n${x.text.replace(/^(\|.*\|)\n(?=\|)/gm, (m, row, at, all) => at === 0 || all[at - 2] !== "|" ? `${row}\n|${" --- |".repeat(row.split("|").length - 2)}\n` : m)}`);
+    });
 
     if (localEssays.length > 0) {
       localEssays.forEach(({ e }) => {
@@ -1209,7 +1171,9 @@ ${qSnippet ? `أسئلة مطابقة من بنك الأسئلة:\n${qSnippet}` 
                 <canvas id="chat-img-canvas-${msg.id}" style="display:none; margin-top:8px; border-radius:8px; border:1px solid rgba(99,102,241,0.4)"></canvas>
               </div>
             ` : ""}
+            ${(msg.files || []).length ? `<div class="file-chips">${msg.files.map(f => window.DIPFiles.chip(f)).join("")}</div>` : ""}
             <div class="chat-text md-body">${this.formatMarkdown(msg.text)}</div>
+            ${msg.fileNote ? `<div class="file-note"><i class="fa-solid fa-paperclip"></i> ${window.DIPFiles.esc(msg.fileNote)}</div>` : ""}
             ${msg.matchedPages && msg.matchedPages.length > 0 ? `
               <div class="chat-page-links">
                 <span><i class="fa-solid fa-book-open"></i> صفحات الكتاب المرجعية:</span>

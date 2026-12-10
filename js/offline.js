@@ -128,7 +128,7 @@
     async exportData() {
       const data = this.collect();
       // Chat history lives in IndexedDB too; include it if available
-      try { if (window.DIPAgent && Array.isArray(window.DIPAgent.history)) data.__chat_history = JSON.stringify(window.DIPAgent.history.map(m => Object.assign({}, m, { image: null, sourceImage: null }))); } catch (e) {}
+      try { if (window.DIPAgent && Array.isArray(window.DIPAgent.history)) data.__chat_history = JSON.stringify(window.DIPAgent.history.map(m => Object.assign({}, m, { image: null, sourceImage: null }, m.files ? { files: window.DIPFiles.slim(m.files) } : {}))); } catch (e) {}
       const payload = { app: "DIP Master Hub", version: 2, exportedAt: new Date().toISOString(), origin: location.origin, data };
       const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
       const id = (window.DIPApp && window.DIPApp.student && window.DIPApp.student.id) || "student";

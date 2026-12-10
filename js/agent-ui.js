@@ -594,7 +594,7 @@
       if (!firstQ) { if (manual) this.toast("لسه مفيش أسئلة في المحادثة دي"); return false; }
       const id = this.currentConvId();
       const old = this.readArchives().find(x => x.id === id);
-      const slim = msgs.map(m => ({ ...m, image: null, sourceImage: null, hadImage: !!(m.image || m.sourceImage) }));
+      const slim = msgs.map(m => ({ ...m, image: null, sourceImage: null, hadImage: !!(m.image || m.sourceImage), ...(m.files ? { files: window.DIPFiles.slim(m.files) } : {}) }));
       const entry = {
         id,
         ts: Date.now(),

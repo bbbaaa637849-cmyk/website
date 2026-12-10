@@ -318,8 +318,8 @@ window.DIPApp = {
           <button class="subnav-btn ${this.currentStudySubTab === 'cheatsheet' ? 'active' : ''}" onclick="DIPApp.switchStudySubTab('cheatsheet')">
             <i class="fa-solid fa-bolt-lightning"></i> ملخص الشبتر والقوانين (Cheat Sheet)
           </button>
-          <button class="subnav-btn ${this.currentStudySubTab === 'pdfs' ? 'active' : ''}" onclick="DIPApp.switchStudySubTab('pdfs')" style="color:#38bdf8; font-weight:bold;">
-            <i class="fa-solid fa-file-arrow-down"></i> باقة مذكرات PDF (5 مذكرات جاهزة) 🔥
+          <button class="subnav-btn ${this.currentStudySubTab === 'pdfs' ? 'active' : ''}" onclick="DIPApp.switchStudySubTab('pdfs')" style="font-weight:bold;">
+            <i class="fa-solid fa-file-arrow-down"></i> المذكرة الشاملة PDF (6 شباتر) 🔥
           </button>
           <button class="subnav-btn ${this.currentStudySubTab === 'labs' ? 'active' : ''}" onclick="DIPApp.switchStudySubTab('labs')">
             <i class="fa-solid fa-flask-vial"></i> المعامل التفاعلية الحية (Interactive Labs)
@@ -580,103 +580,37 @@ window.DIPApp = {
     `;
   },
 
+  // Study pack (2026-12-10): one pack for the whole course in the current professor's style, built from study_src/.
+  // The old Ch1–3 midterm packs stay in study_pdfs/01–05 but are no longer offered (04 was the previous professor's exams).
   renderPdfDownloadPackHTML() {
-    const pdfs = [
-      {
-        id: "sos",
-        titleAr: "01. معسكر الإنقاذ السريع (SOS Zero-Prep Crash Course)",
-        titleEn: "SOS Zero-Prep Crash Course (High-Yield Essentials)",
-        desc: "مذكر الإنقاذ الفوري ليلة الامتحان: يغطي المفاهيم الجوهرية والرسومات والقوانين الحتمية في ساعتين فقط.",
-        badge: "ليلة الامتحان ⚡",
-        color: "#ef4444",
-        pdfPath: "study_pdfs/01_SOS_Zero_Prep_Crash_Course.pdf",
-        htmlPath: "study_html/01_SOS_Crash_Course.html",
-        size: "388 KB"
-      },
-      {
-        id: "deepdive",
-        titleAr: "02. الدليل الشامل والمفصل للميدتيرم (Comprehensive Deep Dive)",
-        titleEn: "Comprehensive Deep Dive Guide (Gonzalez & Woods Ch 1, 2, 3)",
-        desc: "مرجع المذاكرة التأسيسية الشامل: شرح كلمة بكلمة لكل جزئية وفقرة ونطاق طيفي وتفاصيل العين البشرية والتحويلات المكانية.",
-        badge: "شرح موسع 📖",
-        color: "#2563eb",
-        pdfPath: "study_pdfs/02_Comprehensive_Deep_Dive_Guide.pdf",
-        htmlPath: "study_html/02_Comprehensive_Deep_Dive.html",
-        size: "308 KB"
-      },
-      {
-        id: "math",
-        titleAr: "03. بنك القوانين والمسائل المحلولة بالخطوات (Formulas & Solved Problems)",
-        titleEn: "Formulas & Solved Problems Bank (Step-by-Step)",
-        desc: "حلول نموذجية لكافة مسائل الميدتيرم: حساب مساحة التخزين، مسافات DE و D4 و D8، خطوات مسألة الـ Histogram Equalization بالأرقام، وفلاتر التنعيم والمشتقات.",
-        badge: "مسائل وقوانين 🧮",
-        color: "#10b981",
-        pdfPath: "study_pdfs/03_Formulas_and_Solved_Problems_Bank.pdf",
-        htmlPath: "study_html/03_Formulas_and_Solved_Problems.html",
-        size: "830 KB"
-      },
-      {
-        id: "exams",
-        titleAr: "04. بنك امتحانات السنين السابقة وخفايا الأسئلة (Past Exams & Tricks)",
-        titleEn: "Past Exams & Tricks Mastery (With Traps & Explanations)",
-        desc: "تجميع وتحليل أسئلة امتحانات السنين السابقة الحقيقية (من بنك الأسئلة وصور الامتحانات) مع كشف الخدع والتركات المتكررة.",
-        badge: "امتحانات سابقة 🎯",
-        color: "#8b5cf6",
-        pdfPath: "study_pdfs/04_Past_Exams_and_Tricks_Mastery.pdf",
-        htmlPath: "study_html/04_Past_Exams_and_Tricks.html",
-        size: "283 KB"
-      },
-      {
-        id: "cheatsheet",
-        titleAr: "05. باقة أوراق المراجعة المركزة (One-Page Cheat Sheets Pack)",
-        titleEn: "One-Page Cheat Sheets Pack (3 High-Density Reference Sheets)",
-        desc: "صفحة واحدة مركزة لكل شابتر (Ch 1, Ch 2, Ch 3) تحتوي على كل القوانين والمقارنات والمصطلحات في جداول أنيقة للطباعة.",
-        badge: "أوراق مراجعة 📄",
-        color: "#0284c7",
-        pdfPath: "study_pdfs/05_One_Page_Cheat_Sheets_Pack.pdf",
-        htmlPath: "study_html/05_One_Page_Cheat_Sheets.html",
-        size: "271 KB"
-      }
+    const main = [
+      { icon: "fa-book", title: "المذكرة الشاملة", meta: "40 صفحة، الـ 6 شباتر", pdf: "study_pdfs/DIP_Full_Course.pdf", html: "study_html/DIP_Full_Course.html",
+        desc: "شرح بالعربي لكل جزء برقم صفحته في مذكرة د. الموجي، مع المعادلات ومسائل محلولة ورسومات وأخطاء المذكرة المطبعية. أول صفحتين فيهم إزاي الدكتور بيسأل وخطة 7 أيام." },
+      { icon: "fa-moon", title: "ورقة ليلة الامتحان", meta: "صفحتين", pdf: "study_pdfs/DIP_Night_Before.pdf", html: "study_html/DIP_Night_Before.html",
+        desc: "كل المعادلات والخطوات المرقمة والمقارنات في مكان واحد. اقراها بعد ما تخلص المذكرة، مش بدالها." }
     ];
-
+    const names = ["Introduction", "Digital Image Fundamentals", "Intensity & Spatial Filtering", "Frequency Domain", "Image Restoration", "Image Segmentation"];
+    const row = (href, name, sub) => `<a class="pack-row" href="${href}" target="_blank" rel="noopener"><i class="fa-solid fa-file-pdf"></i><span><b>${name}</b><small dir="auto">${sub}</small></span><i class="fa-solid fa-download"></i></a>`;
     return `
-      <div class="pdf-pack-section glass-card" style="padding:22px; margin-top:16px;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:18px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:14px;">
-          <div>
-            <span class="badge badge-indigo"><i class="fa-solid fa-print"></i> باقة ملفات PDF المهنية للطباعة والمذاكرة</span>
-            <h3 style="margin-top:8px; font-size:1.25rem;">📚 باقة مذكرات الميدتيرم المجهزة للطباعة والحفظ</h3>
-            <p class="text-muted" style="font-size:0.88rem; margin-top:4px;">تم توليد 5 مذكرات PDF بدقة عالية وتنسيق A4 نظيف وجاهز للطباعة أو القراءة المباشرة على الموبايل والتابلت واللابتوب.</p>
-          </div>
-          <button class="btn-primary btn-sm" onclick="window.print()">
-            <i class="fa-solid fa-print"></i> طباعة الصفحة الحالية
-          </button>
+      <div class="glass-card pack-card">
+        <h3>📚 باقة المذاكرة: المنهج كله</h3>
+        <p class="text-muted">متظبطة على د. الموجي: الترتيب والتركيز طالعين من Quiz 1 (10 أسئلة من شابتر 4 و5 من الـ Sharpening) ومن مذكرته. امتحان الميد مش معانا، فكلمة «متوقع» معناها شبه أسلوبه، مش مضمون.</p>
+        <div class="pack-main">
+          ${main.map(p => `
+            <article>
+              <h4><i class="fa-solid ${p.icon}"></i> ${p.title}</h4>
+              <small>${p.meta}</small>
+              <p>${p.desc}</p>
+              <div class="pack-btns">
+                <a href="${p.pdf}" target="_blank" rel="noopener" class="btn-primary"><i class="fa-solid fa-download"></i> افتح الـ PDF</a>
+                <a href="${p.html}" target="_blank" rel="noopener" class="btn-secondary"><i class="fa-solid fa-mobile-screen"></i> اقراها من الموبايل</a>
+              </div>
+            </article>`).join("")}
         </div>
-
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:16px;">
-          ${pdfs.map(p => `
-            <div class="glass-card" style="border:1px solid rgba(255,255,255,0.12); padding:16px; display:flex; flex-direction:column; justify-content:space-between; background:rgba(255,255,255,0.03);">
-              <div>
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                  <span class="badge" style="background:${p.color}22; color:${p.color}; border:1px solid ${p.color}55;">
-                    ${p.badge}
-                  </span>
-                  <span class="text-muted" style="font-size:0.75rem;"><i class="fa-solid fa-file-pdf"></i> ${p.size}</span>
-                </div>
-                <h4 style="font-size:1.02rem; margin-bottom:4px; color:#fff;">${p.titleAr}</h4>
-                <p style="font-size:0.8rem; color:#94a3b8; direction:ltr; text-align:left; font-family:monospace; margin-bottom:10px;">${p.titleEn}</p>
-                <p style="font-size:0.85rem; color:#cbd5e1; line-height:1.5; margin-bottom:14px;">${p.desc}</p>
-              </div>
-
-              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:auto;">
-                <a href="${p.pdfPath}" target="_blank" class="btn-primary btn-sm" style="flex:1; text-align:center; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
-                  <i class="fa-solid fa-download"></i> تحميل PDF
-                </a>
-                <a href="${p.htmlPath}" target="_blank" class="btn-secondary btn-sm" style="flex:1; text-align:center; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
-                  <i class="fa-solid fa-arrow-up-right-from-square"></i> عرض HTML
-                </a>
-              </div>
-            </div>
-          `).join("")}
+        <h4>اختبر نفسك بعد كل شابتر</h4>
+        <div class="pack-list">
+          ${row("materials/predicted/DIP_Quiz1_Real.pdf", "✅ Quiz 1 الحقيقي", "أسئلة د. الموجي الـ 15 محلولة")}
+          ${names.map((n, i) => row(`materials/predicted/DIP_Predicted_Ch${i + 1}.pdf`, `🔮 متوقع شابتر ${i + 1}`, n)).join("")}
         </div>
       </div>
     `;

@@ -699,7 +699,7 @@
         agent._plusPatched = true;
         const origGen = agent.generateProfessorResponse.bind(agent);
         agent.generateProfessorResponse = async function (userText, attachedImg, ocrText, opts = {}) {
-          if (!attachedImg && !opts.skipIntent) {
+          if (!attachedImg && !(opts.files || []).length && !opts.skipIntent) {
             const r = X.handleChatRequest(userText);
             if (r) return r;
           }
