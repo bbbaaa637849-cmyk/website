@@ -112,7 +112,7 @@
       if (!v || !(v.groups || []).length) return "";
       const card = x => `<div class="vid-item"><a class="vid-card" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.id)}${x.t ? "&t=" + encodeURIComponent(x.t) : ""}" target="_blank" rel="noopener">
           <span class="vid-thumb"><i class="fa-solid fa-play"></i>${x.dur ? `<em>${esc(x.dur)}</em>` : ""}</span>
-          <span class="vid-body"><b>${esc(x.title)}</b><small>${esc(x.channel || "")}${x.lang === "ar" ? " • عربي" : x.lang === "en" ? " • English" : ""}</small>${x.covers ? `<small class="vid-covers">بيشرح: ${esc(x.covers)}</small>` : ""}${x.warn ? `<small class="vid-warn">⚠️ ${esc(x.warn)}</small>` : ""}</span></a>${x.drive ? `<div class="vid-save" data-vid="${esc(x.id)}"></div>` : ""}</div>`;
+          <span class="vid-body"><b>${esc(x.title)}</b><small>${esc(x.channel || "")}${x.lang === "ar" ? " • عربي" : x.lang === "en" ? " • English" : ""}</small>${x.covers ? `<small class="vid-covers">بيشرح: ${esc(x.covers)}</small>` : ""}${x.warn ? `<small class="vid-warn">⚠️ ${esc(x.warn)}</small>` : ""}${window.DIPVideos && DIPVideos.skipNote(x) ? `<small class="vid-cut">${esc(DIPVideos.skipNote(x))}</small>` : ""}</span></a>${x.drive ? `<div class="vid-save" data-vid="${esc(x.id)}"></div>` : ""}</div>`;
       return `<div class="glass-card mat-section" id="videos-card">
           <h3><i class="fa-solid fa-circle-play"></i> ${esc(v.titleAr || "فيديوهات شرح")}</h3>
           <p class="mat-note">${esc(v.noteAr || "")}</p>

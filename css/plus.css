@@ -196,7 +196,16 @@ body.save-data * { animation: none !important; transition: none !important; }
 .vid-bar { flex: 1 1 90px; height: 8px; border-radius: 99px; background: rgba(148, 163, 184, 0.25); overflow: hidden; }
 .vid-bar i { display: block; height: 100%; background: var(--accent-emerald); }
 .vid-player footer { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-.vid-player footer:empty { display: none; }
+.vid-player { max-height: calc(100dvh - 16px); overflow-y: auto; }
+.vid-cut { color: var(--accent-text) !important; font-weight: 700; }
+.vid-tip { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px; background: var(--bg-input); border-bottom: 1px solid var(--border-glass); font-size: 0.84rem; font-weight: 700; }
+.vid-tip[hidden], .vid-parts:empty { display: none; }
+.vid-parts { font-size: 0.82rem; }
+.vid-auto { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; cursor: pointer; }
+.vid-auto input { width: 20px; height: 20px; flex: none; }
+.vid-parts ul { list-style: none; margin: 0; padding: 0; }
+.vid-parts li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; color: var(--text-secondary); }
+.vid-parts .btn-chip, .vid-tip .btn-chip { flex: none; min-height: 36px; }
 .vid-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .vid-foot a { color: var(--accent-text); }
 

@@ -3,7 +3,7 @@
    - Notes page images, lecture PDFs and fonts are cached the first time they're opened (or via "save for offline").
    - /api/* (AI chat, arena) always goes to the network; it is never cached.
    Bump VERSION on every deploy that changes shell files. Student data (localStorage/IndexedDB) is never touched. */
-const VERSION = "2026-12-10k";
+const VERSION = "2026-12-10l";
 const SHELL = "dip-shell-" + VERSION;
 const RUNTIME = "dip-runtime-v1"; // long-lived: page images, PDFs, fonts (not wiped on updates)
 
@@ -75,11 +75,29 @@ async function navigate(req) {
   }
 }
 
+// Course videos: the page's <video> asks for /media/vstream/<drive id>; we read that range from the Drive API
+// (the browser refuses the API's answer as a direct <video> source). Nothing passes through our server.
+let driveKey = "";
+async function videoStream(req, url) {
+  try {
+    if (!driveKey) driveKey = (await (await fetch("/api/config")).json()).driveKey || "";
+    const id = url.pathname.split("/").pop(), size = +url.searchParams.get("size");
+    const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.get("range") || "bytes=0-");
+    if (!driveKey || !size || !m || +m[1] >= size) return new Response("", { status: 404 });
+    const from = +m[1], to = m[2] ? Math.min(+m[2], size - 1) : size - 1;
+    const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${encodeURIComponent(driveKey)}`,
+      { headers: { Range: `bytes=${from}-${to}` }, credentials: "omit", cache: "no-store", signal: req.signal });
+    if (r.status !== 206) { if (r.body) r.body.cancel(); return new Response("", { status: 502 }); }
+    return new Response(r.body, { status: 206, headers: { "Content-Type": "video/mp4", "Accept-Ranges": "bytes", "Content-Length": String(to - from + 1), "Content-Range": `bytes ${from}-${to}/${size}` } });
+  } catch (e) { return new Response("", { status: 502 }); }
+}
+
 self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin === location.origin) {
+    if (url.pathname.startsWith("/media/vstream/")) return event.respondWith(videoStream(req, url));
     if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/media/") || url.pathname === "/healthz") return; // network only
     if (req.mode === "navigate") return event.respondWith(navigate(req));
     if (url.pathname.includes("/assets/pages/") || url.pathname.includes("/materials/") ) {

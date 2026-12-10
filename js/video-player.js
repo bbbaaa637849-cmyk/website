@@ -1,6 +1,8 @@
 /* video-player.js — course videos inside the site (DIPVideos).
    Files live in the owner's Google Drive folder (materials/manifest.json: "drive" = file id, "bytes" = exact size).
-   Playing: the copy saved on this device, else Google's own player in a frame.
+   Playing: the copy saved on this device, else streamed from the Drive API through sw.js (/media/vstream/<drive id>) into our
+   own <video>, else Google's player in a frame. Our <video> jumps over the parts that are not in the notes ("skip" in the
+   manifest: [from, to, reason] in seconds); Google's frame cannot be steered, so there the parts are only listed.
    Offline copies sit in IndexedDB in 4 MB parts. Two ways in: the student downloads the file from Drive and adds it here
    (recognised by its exact size), or, when the server has DRIVE_WEB_KEY, one tap saves it through the official Drive API
    and continues after a cut. Google refuses direct reads of its download links from other sites, so a key is needed for that.
@@ -15,6 +17,13 @@
   const driveApi = v => `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(v.drive)}?alt=media&key=${encodeURIComponent(key)}`;
   const driveLink = v => `https://drive.google.com/uc?export=download&id=${encodeURIComponent(v.drive)}`;   // opens as a normal download
   const drivePlayer = v => `https://drive.google.com/file/d/${encodeURIComponent(v.drive)}/preview`;
+
+  const streamUrl = v => `/media/vstream/${encodeURIComponent(v.drive)}?size=${v.bytes}`;   // answered by sw.js, never by the server
+  let refusedAt = 0;   // Google sometimes refuses the API for a while (too many requests from one network): use its own player meanwhile
+  const canStream = () => V.oneTap && Date.now() - refusedAt > 10 * 60000 && "serviceWorker" in navigator && !!navigator.serviceWorker.controller;
+  const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  const SKIP_KEY = "dip_vid_skip_v1";
+  const skipOn = () => { try { return localStorage.getItem(SKIP_KEY) !== "0"; } catch (e) { return true; } };
 
   // ---- storage ----
   let dbp = null;
@@ -150,6 +159,8 @@
             blob = b;
           } catch (e) {
             if (signal.aborted) throw new DOMException("stopped", "AbortError");
+            // A refusal arrives without a status (no CORS headers): if our own server answers, the network is fine
+            if (e instanceof TypeError && tryNo >= 1 && await fetch("/healthz", { cache: "no-store" }).then(r => r.ok, () => false)) throw new Error("drive");
             if (tryNo >= 3) throw e;
             await new Promise(r => setTimeout(r, 1000 * 2 ** tryNo));
           }
@@ -189,20 +200,34 @@
       document.querySelectorAll("[data-vid-stop]").forEach(el => { el.hidden = !this.now; });
     },
 
+    // Minutes left out of a video, for the cards
+    skipNote(v) {
+      const cut = (v.skip || []).reduce((n, [a, b]) => n + b - a, 0);
+      if (cut < 60) return "";
+      const m = Math.round(cut / 60);
+      return `✂️ بننط منه ${m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : m <= 10 ? m + " دقايق" : m + " دقيقة"} مش في المذكرة`;
+    },
+
     // ---- player ----
     async open(id, t) {
       const v = this.byId(id); if (!v) return;
       const local = await this.localUrl(id);
       if (!local && !navigator.onLine) return toast("✈️ الفيديو ده مش محفوظ على جهازك. نزّله وضيفه للمنصة وإنت على النت، وهيشتغل بعدها من غيره.", 5000);
-      show(v.title, local ? player(local, t, () => toast("النسخة المحفوظة مش شغالة. امسحها وضيفها تاني.", 5000)) : googlePlayer(v), local);
-      const foot = box.querySelector("footer");
-      foot.innerHTML = `<div class="vid-save" data-vid="${esc(id)}"></div>
+      const toGoogle = () => { show(v.title, googlePlayer(v), null); parts(v, null); };
+      if (local) { const el = player(local, t, () => toast("النسخة المحفوظة مش شغالة. امسحها وضيفها تاني.", 5000)); show(v.title, el, local); parts(v, el); }
+      else if (canStream()) {
+        let slow; const el = player(streamUrl(v), t, () => { clearTimeout(slow); refusedAt = Date.now(); toGoogle(); });
+        slow = setTimeout(() => { if (el.isConnected && !el.readyState) { el.onerror = null; el.removeAttribute("src"); el.load(); refusedAt = Date.now(); toGoogle(); } }, 15000);
+        el.addEventListener("loadedmetadata", () => clearTimeout(slow));
+        show(v.title, el, null); parts(v, el);
+      } else toGoogle();
+      box.querySelector(".vid-about").innerHTML = `<div class="vid-save" data-vid="${esc(id)}"></div>
         <div class="vid-foot"><small>الشرح: ${esc(v.channel || "صاحب القناة")} • <a href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener">قناته على يوتيوب</a></small></div>`;
       this.paint();
     }
   };
 
-  let box = null;
+  let box = null, tipTimer = 0;
   function googlePlayer(v) {
     const f = document.createElement("iframe");
     f.src = drivePlayer(v); f.title = v.title; f.allow = "autoplay; fullscreen"; f.allowFullscreen = true;
@@ -215,16 +240,44 @@
     el.src = src + (t ? `#t=${t}` : "");
     return el;
   }
+
+  // Jumps over the parts that are not in the notes, and lists them under the video. el = null: Google's frame, list only.
+  function parts(v, el) {
+    const host = box.querySelector(".vid-parts"), tip = box.querySelector(".vid-tip"), list = v.skip || [];
+    clearTimeout(tipTimer); tip.hidden = true; host.innerHTML = "";
+    if (!list.length) return;
+    let allowed = -1;   // allowed: a part the student chose to watch
+    host.innerHTML = `${el ? `<label class="vid-auto"><input type="checkbox" ${skipOn() ? "checked" : ""}> نط لوحده الأجزاء اللي مش في المذكرة</label>` : `<b>الأجزاء دي مش في المذكرة، عدّيها:</b>`}
+      <ul>${list.map(([a, b, why], i) => `<li><span><bdi dir="ltr">${clock(a)} – ${clock(b)}</bdi> ${esc(why)}</span>${el ? `<button type="button" class="btn-chip" data-part="${i}">شغّله</button>` : ""}</li>`).join("")}</ul>`;
+    if (!el) return;
+    const watch = i => { allowed = i; tip.hidden = true; el.currentTime = list[i][0] + 0.05; el.play().catch(() => {}); };
+    host.querySelector("input").onchange = e => { try { localStorage.setItem(SKIP_KEY, e.target.checked ? "1" : "0"); } catch (x) {} allowed = -1; check(); };
+    host.onclick = e => { const b = e.target.closest("[data-part]"); if (b) watch(+b.dataset.part); };
+    const check = () => {
+      if (!el.isConnected || !el.readyState || el.currentTime > el.duration - 0.5) return;
+      const now = el.currentTime, i = list.findIndex(([a, b]) => now >= a && now < b - 0.3);
+      if (i < 0) { if (allowed >= 0 && !el.seeking) allowed = -1; return; }
+      if (i === allowed || !skipOn() || el.ended) return;
+      const last = list[i][1] >= v.len;
+      el.currentTime = last ? el.duration : list[i][1];
+      tip.innerHTML = `<span>${last ? "✅ خلص الجزء اللي علينا. الباقي" : "⏭ نطينا"}: ${esc(list[i][2])}</span><button type="button" class="btn-chip">شغّله</button>`;
+      tip.querySelector("button").onclick = () => watch(i);
+      tip.hidden = false; clearTimeout(tipTimer);
+      if (!last) tipTimer = setTimeout(() => { tip.hidden = true; }, 7000);
+    };
+    ["loadedmetadata", "timeupdate", "seeked"].forEach(n => el.addEventListener(n, check));
+  }
   function show(title, el, blobUrl) {
     if (!box) {
       box = document.createElement("dialog");
       box.className = "vid-player";
       box.setAttribute("aria-labelledby", "vid-player-title");
-      box.innerHTML = `<header><b id="vid-player-title" dir="auto"></b><button type="button" aria-label="قفل الفيديو"><i class="fa-solid fa-xmark"></i></button></header><div class="vid-frame"></div><footer></footer>`;
+      box.innerHTML = `<header><b id="vid-player-title" dir="auto"></b><button type="button" aria-label="قفل الفيديو"><i class="fa-solid fa-xmark"></i></button></header><div class="vid-frame"></div><div class="vid-tip" role="status" hidden></div><footer><div class="vid-parts"></div><div class="vid-about"></div></footer>`;
       box.querySelector("header button").onclick = () => box.close();
       box.addEventListener("click", e => { if (e.target === box) box.close(); });
       box.addEventListener("close", () => {   // stops the sound and frees the file
-        box.querySelector(".vid-frame").innerHTML = ""; box.querySelector("footer").innerHTML = "";
+        const el = box.querySelector("video"); if (el) { el.onerror = null; el.pause(); el.removeAttribute("src"); el.load(); }   // stops the download too
+        box.querySelector(".vid-frame").innerHTML = ""; box.querySelector(".vid-parts").innerHTML = ""; box.querySelector(".vid-about").innerHTML = ""; box.querySelector(".vid-tip").hidden = true;
         if (box._url) { URL.revokeObjectURL(box._url); box._url = null; }
       });
       document.body.appendChild(box);
