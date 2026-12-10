@@ -605,7 +605,7 @@ window.DIPAgent = {
   },
 
   // Compact professor knowledge for the AI: DNA + out-of-scope + key traps (Ch4–6)
-  buildProfessorKnowledge() {
+  buildProfessorKnowledge(onlyChapters = null) {
     const dna = window.DIP_PROFESSOR_DNA;
     const chs = window.DIP_ESSAY_CHAPTERS || [];
     const parts = [];
@@ -614,7 +614,7 @@ window.DIPAgent = {
         (dna.coverage || []).map(c => `- ${c.labelAr}: ${c.share}`).join("\n") + "\n" +
         (dna.traits || []).map(t => `- ${t.titleAr}: ${t.detailAr}`).join("\n"));
     }
-    chs.forEach(c => {
+    chs.filter(c => !onlyChapters || onlyChapters.includes(Number(c.id))).forEach(c => {
       parts.push(`Chapter ${c.id} (${c.titleEn}, pp. ${c.pages}):\n` +
         `  OUT OF SCOPE: ${(c.outOfScope || []).map(o => o.topic).join("; ")}\n` +
         `  NOTES TRAPS: ${(c.traps || []).slice(0, 8).map(t => `p.${t.page}: notes say ${t.notesSay} → correct: ${t.correct}`).join(" | ")}`);
@@ -746,15 +746,19 @@ window.DIPAgent = {
     const mathSolution = this.tryDeterministicMathSolve(userText, ocrText);
     const matchedPageNums = topPages.map(p => p.page);
 
-    const ragSnippet = topPages.map(p => `[Page ${p.page} - Chapter ${p.chapter}]:\n${p.text.slice(0, 1200)}`).join("\n\n");
-    const qSnippet = scoredQs.map(item => `Q: ${item.q.qEn}\nCorrect Answer: ${item.q.optionsEn[item.q.answer]}\nExplanation (Page ${item.q.page}): ${item.q.expAr}`).join("\n\n");
+    const squeeze = t => String(t || "").replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, "\n").trim();
+    const ragSnippet = topPages.map(p => `[Page ${p.page} - Chapter ${p.chapter}]:\n${squeeze(p.text).slice(0, 1000)}`).join("\n\n");
+    const qSnippet = scoredQs.slice(0, 2).map(item => `Q: ${item.q.qEn}\nCorrect Answer: ${item.q.optionsEn[item.q.answer]}\nExplanation (Page ${item.q.page}): ${item.q.expAr}`).join("\n\n");
 
     const studentProfile = window.DIPApp ? window.DIPApp.getStudentSummaryForAgent() : "Student ID: DIP-USER";
 
     const { scoredEssays = [] } = this.retrieveTextbookContext(userText, ocrText);
-    const essaySnippet = scoredEssays.map(({ e }) =>
-      `[Predicted essay ${e.code} — Ch.${e.chapter}, ${e.priority}, pages ${e.pages}]\nQ: ${e.question}\nWhy predicted: ${e.whyPredicted}\nModel answer:\n${e.modelAnswer.slice(0, 2200)}`
+    const essaySnippet = scoredEssays.map(({ e }, i) =>
+      `[Predicted essay ${e.code} — Ch.${e.chapter}, ${e.priority}, pages ${e.pages}]\nQ: ${e.question}\nWhy predicted: ${e.whyPredicted}\nModel answer:\n${squeeze(e.modelAnswer).slice(0, i === 0 ? 1600 : 700)}`
     ).join("\n\n");
+
+    // Only the chapters this question is about: their traps and limits, not all six every time
+    const topicChapters = [...new Set([...topPages.slice(0, 3).map(p => Number(p.chapter)), ...scoredEssays.map(({ e }) => Number(e.chapter))])].slice(0, 2);
 
     const systemPrompt = `أنت "DIP Master Professor"، المساعد الذكي لمادة Digital Image Processing للدكتور الحالي Prof. Dr. Mohammed Elmogy (د. محمد الموجي) — 2nd year SE & MI, Mansoura FCI 2026/27.
 المنهج = مذكرة د. الموجي فقط، 6 شباتر من صفحة 6 لصفحة 201:
@@ -794,14 +798,16 @@ window.DIPAgent = {
 - اللغة: اكتب بالعربي (عامية مصرية) والمصطلحات بالإنجليزي بس. ممنوع تماماً أي لغة أو حروف تانية (صيني، ياباني، روسي، هندي...) حتى لو كلمة واحدة.
 ${window.DIPAgentUI ? window.DIPAgentUI.memoryPromptBlock() : ""}
 
-${this.buildProfessorKnowledge()}
-
-${essaySnippet ? `أسئلة مقالية متوقعة مطابقة (من تحليل مذكرة د. الموجي):\n${essaySnippet}\n` : ""}
 مقتطفات الصفحات المطابقة من المذكرة:
 ${ragSnippet || "مفيش صفحات مطابقة. استخدم معرفتك بالمنهج والتزم بحدوده."}
 
-${qSnippet ? `أسئلة مطابقة من بنك الأسئلة:\n${qSnippet}` : ""}
-${mathSolution ? `حل رياضي دقيق محسوب مسبقاً:\n${mathSolution}` : ""}`;
+${mathSolution ? `حل رياضي دقيق محسوب مسبقاً:\n${mathSolution}` : ""}
+
+${this.buildProfessorKnowledge(topicChapters)}
+
+${essaySnippet ? `أسئلة مقالية متوقعة مطابقة (من تحليل مذكرة د. الموجي):\n${essaySnippet}\n` : ""}
+
+${qSnippet ? `أسئلة مطابقة من بنك الأسئلة:\n${qSnippet}` : ""}`;
 
     let userContent = userText;
     if (attachedImg) {
@@ -820,10 +826,12 @@ ${mathSolution ? `حل رياضي دقيق محسوب مسبقاً:\n${mathSolut
       const payload = {
         prompt: userContent,
         context: systemPrompt.slice(0, 16000),
-        history: this.history.slice(-6).map(m => ({
-          sender: m.role === 'assistant' ? 'assistant' : 'user',
-          text: m.text ? m.text.slice(0, 2000) : ''
-        })),
+        // The current question travels in `prompt`, so it is left out here; older turns are shortened
+        history: this.history.slice(0, this.history.length && this.history[this.history.length - 1].role === "user" ? -1 : undefined)
+          .slice(-5).map((m, i, a) => ({
+            sender: m.role === 'assistant' ? 'assistant' : 'user',
+            text: squeeze(m.text).slice(0, i === a.length - 1 ? 1500 : 500)
+          })),
         imageBase64: attachedImg ? attachedImg.dataUrl : null
       };
 

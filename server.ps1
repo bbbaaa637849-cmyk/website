@@ -51,26 +51,23 @@ $mimeTypes = @{
 
 $arenaCompetitors = @{}
 
-# Gemini first: every model (best first) across every key. Checked Dec 2026; 2.0-flash and 3-pro-preview are shut down.
+# FREE-TIER models only (checked 2026-12-10 on the Gemini pricing page). Never add Pro / Argon / Carbon / Neon: paid only.
 $GeminiModels = @(
-    "gemini-4-argon", "gemini-3.8-flash", "gemini-3.1-pro-preview",
-    "gemini-3.6-flash", "gemini-3-flash-preview", "gemini-2.5-pro", "gemini-2.5-flash",
-    "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"
+    "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3-flash-preview",
+    "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"
 )
 # Then OpenRouter free models as fallback (Vision = accepts images). Checked Dec 2026.
 $OpenRouterModels = @(
+    @{ Id = "meta/muse-ember-1.1:free"; Vision = $true },
+    @{ Id = "nvidia/nemotron-3.5-lightning:free"; Vision = $false },
     @{ Id = "nvidia/nemotron-3.5-super-vl:free"; Vision = $true },
     @{ Id = "google/gemma-4-31b-it:free"; Vision = $true },
-    @{ Id = "nvidia/nemotron-3-ultra-550b-a55b:free"; Vision = $false },
     @{ Id = "google/gemma-4-26b-a4b-it:free"; Vision = $true },
-    @{ Id = "baidu/ernie-5.5-flash-preview:free"; Vision = $false },
-    @{ Id = "nvidia/nemotron-3.5-lightning:free"; Vision = $false },
-    @{ Id = "particle-ai/particle-1:free"; Vision = $true },
     @{ Id = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"; Vision = $true },
     @{ Id = "openrouter/free"; Vision = $false }
 )
 $TotalDeadlineSec = 100
-$HeavyModels = @("gemini-4-argon", "gemini-3.1-pro-preview", "gemini-2.5-pro")
+$HeavyModels = @()
 
 # Windows PowerShell 5.1 decodes responses without a charset (OpenRouter) as Latin-1,
 # which turns Arabic into mojibake. Read the raw bytes and decode them as UTF-8 ourselves.
@@ -107,7 +104,7 @@ function Test-GeminiKeys {
         if (-not $k.StartsWith("AIza")) { $shape += ", does NOT start with AIza" }
         if ($k.Contains(" ") -or $k.Contains('"') -or $k.Contains("'")) { $shape += ", has spaces/quotes" }
         try {
-            $null = Invoke-WebRequest -Uri "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1&key=$k" -UseBasicParsing -TimeoutSec 15
+            $null = Invoke-WebRequest -Uri "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1" -Headers @{ "x-goog-api-key" = $k } -UseBasicParsing -TimeoutSec 15
             Write-Host "  Gemini key $i ($shape): OK"
         } catch {
             $code = Get-HttpStatus $_
@@ -214,7 +211,7 @@ function Call-OpenRouterDirect($apiKey, $model, $prompt, $history, $imageBase64,
 }
 
 function Call-GeminiDirect($apiKey, $model, $prompt, $history, $imageBase64, $systemPrompt, $timeoutSec = 25) {
-    $url = "https://generativelanguage.googleapis.com/v1beta/models/$($model):generateContent?key=$apiKey"
+    $url = "https://generativelanguage.googleapis.com/v1beta/models/$($model):generateContent"
     $parts = @()
     if ($prompt) {
         $parts += @{ text = $prompt }
@@ -267,7 +264,7 @@ function Call-GeminiDirect($apiKey, $model, $prompt, $history, $imageBase64, $sy
     for ($round = 0; $round -lt 3; $round++) {
         $bodyObj.contents = $contents
         $jsonBody = ConvertTo-Json -InputObject $bodyObj -Depth 8 -Compress
-        $response = Invoke-JsonUtf8 $url @{} $jsonBody $timeoutSec
+        $response = Invoke-JsonUtf8 $url @{ "x-goog-api-key" = $apiKey } $jsonBody $timeoutSec
         $texts = @()
         foreach ($p in $response.candidates[0].content.parts) {
             if ($p.text -and -not $p.thought) { $texts += $p.text }
@@ -383,7 +380,8 @@ try {
                                 Write-Output "Gemini key $idx model $gm failed (HTTP $code) $(Get-ErrorBrief $_)"
                                 # 404 = model missing; 401/403 = this model is not allowed for these keys
                                 # (e.g. paid-only). Skip the MODEL, keep the key for the next models.
-                                if ($code -eq 404 -or $code -eq 401 -or $code -eq 403) { break }
+                                if ($code -eq 401) { $badGemini[$idx] = $true; continue }
+                                if ($code -eq 404 -or $code -eq 403) { break }
                                 if ($code -eq 0 -and ($HeavyModels -contains $gm)) { break }
                             }
                         }

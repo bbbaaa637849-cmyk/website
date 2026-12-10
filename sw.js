@@ -3,7 +3,7 @@
    - Notes page images, lecture PDFs and fonts are cached the first time they're opened (or via "save for offline").
    - /api/* (AI chat, arena) always goes to the network; it is never cached.
    Bump VERSION on every deploy that changes shell files. Student data (localStorage/IndexedDB) is never touched. */
-const VERSION = "2026-12-10d";
+const VERSION = "2026-12-10e";
 const SHELL = "dip-shell-" + VERSION;
 const RUNTIME = "dip-runtime-v1"; // long-lived: page images, PDFs, fonts (not wiped on updates)
 

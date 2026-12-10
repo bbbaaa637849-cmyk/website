@@ -11,40 +11,44 @@ let currentGeminiIndex = Math.floor(Math.random() * (GEMINI_KEYS.length || 1));
 let currentORIndex = Math.floor(Math.random() * (OPENROUTER_KEYS.length || 1));
 
 // Gemini API models (checked Dec 2026). 2.0-flash / 3-pro-preview are shut down.
-// Smartest first: Gemini 4 Argon (flagship reasoning), then the smartest Flash, then Pro,
-// then the other Flash models, and the Flash-Lite models only as a last resort.
+// FREE-TIER models only (checked 2026-12-10 on the Gemini pricing page), best first, Flash-Lite last.
+// Never add Pro / Argon / Carbon / Neon here: they have no free tier and would be billed.
 const GEMINI_MODELS = [
-  'gemini-4-argon',
+  'gemini-4-hydrogen',
   'gemini-3.8-flash',
-  'gemini-3.1-pro-preview',
   'gemini-3.6-flash',
   'gemini-3-flash-preview',
-  'gemini-2.5-pro',
-  'gemini-2.5-flash',
   'gemini-3.5-flash-lite',
-  'gemini-3.1-flash-lite',
-  'gemini-2.5-flash-lite'
+  'gemini-3.1-flash-lite'
 ];
-// Reasoning models think longer: give them more time, and skip them on a timeout.
-const HEAVY_MODELS = new Set(['gemini-4-argon', 'gemini-3.1-pro-preview', 'gemini-2.5-pro']);
-const HEAVY_CALL_TIMEOUT_MS = 30000;
+const GEMINI_CALL_TIMEOUT_MS = 25000;
 
-// OpenRouter free models (checked Dec 2026). vision = accepts images.
+// A model that just answered "overloaded" or timed out is tried last for a few minutes,
+// so the next students do not wait for it again.
+const COOLDOWN_MS = 5 * 60 * 1000;
+const coolingUntil = new Map();
+const restingLast = (models, id) => {
+  const resting = m => (coolingUntil.get(id(m)) || 0) > Date.now();
+  return [...models.filter(m => !resting(m)), ...models.filter(resting)];
+};
+
+// OpenRouter free models, ordered by speed measured on a real question (2026-12-10). vision = accepts images.
+// reasoning: hidden thinking is off where the model allows it (it doubled the waiting time).
+// The filter keeps a paid model out even if one is added to the list by mistake.
+const NO_THINKING = { enabled: false };
 const OPENROUTER_MODELS = [
-  { id: 'nvidia/nemotron-3.5-super-vl:free', vision: true },
+  { id: 'meta/muse-ember-1.1:free', vision: true, reasoning: { effort: 'low' } },
+  { id: 'nvidia/nemotron-3.5-lightning:free', vision: false, reasoning: NO_THINKING },
+  { id: 'nvidia/nemotron-3.5-super-vl:free', vision: true, reasoning: NO_THINKING },
   { id: 'google/gemma-4-31b-it:free', vision: true },
-  { id: 'nvidia/nemotron-3-ultra-550b-a55b:free', vision: false },
   { id: 'google/gemma-4-26b-a4b-it:free', vision: true },
-  { id: 'baidu/ernie-5.5-flash-preview:free', vision: false },
-  { id: 'nvidia/nemotron-3.5-lightning:free', vision: false },
-  { id: 'particle-ai/particle-1:free', vision: true },
-  { id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', vision: true },
+  { id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', vision: true, reasoning: NO_THINKING },
   { id: 'openrouter/free', vision: false }
-];
+].filter(m => m.id.endsWith(':free') || m.id === 'openrouter/free');
 
 const MAX_CONTEXT_CHARS = 16000;
-const TOTAL_DEADLINE_MS = 55000;   // stop trying new models after this (Vercel maxDuration is 60 s)
-const PER_CALL_TIMEOUT_MS = 40000;
+const TOTAL_DEADLINE_MS = process.env.VERCEL ? 55000 : 100000;   // stop trying new models after this (Vercel stops at 60 s; the browser waits 150 s)
+const PER_CALL_TIMEOUT_MS = 45000;
 
 const SYSTEM_PROMPT = `أنت البروفيسور الخبير في معالجة الصور الرقمية (Digital Image Processing) لطلاب حاسبات المنصورة (2nd year SE & MI, 2026/27).
 الدكتور الحالي: Prof. Dr. Mohammed Elmogy (د. محمد الموجي). مرجعك الحصري هو مذكرته: 6 شباتر من صفحة 6 لصفحة 201.
@@ -73,9 +77,13 @@ const SYSTEM_PROMPT = `أنت البروفيسور الخبير في معالج�
 8. أسلوب الشرح: زي دكتور جامعي شاطر ومحبوب بيشرح لطالبه، بعامية مصرية راقية ومن غير نقط ناشفة مختصرة، والمصطلحات بالإنجليزي. للمفاهيم استخدم عناوين ##: الفكرة ببساطة (تشبيه) ← الشرح بالتفصيل (ليه بنعمل كده والفرق بين الطرق، وجدول Markdown للمقارنات) ← المعادلات بـ LaTeX وتحت كل معادلة معنى كل رمز ← بصمة د. الموجي وفخاخ الامتحان مع رقم الصفحة ← سؤال تفاعلي للخطوة الجاية. ممنوع تلزق حروف عربي في كلمة إنجليزي (زي "بتgive" أو "تPage"): سيب مسافة نظيفة.
 9. الأسئلة الحقيقية الوحيدة من د. الموجي هي الـ 15 سؤال بتوع Quiz 1 (Model 1). أي سؤال تاني في المنصة توقّع، فما تقولش عن سؤال متوقع إن الدكتور سأله.`;
 
+// The site's context already holds the full rules and syllabus, so it gets this short core
+// instead of the long prompt above (which is only for calls without a context).
+const CORE_PROMPT = `أنت البروفيسور الخبير في Digital Image Processing لطلاب حاسبات المنصورة. مرجعك الحصري مذكرة د. محمد الموجي (6 شباتر، صفحة 6 لصفحة 201). اشرح بعامية مصرية واضحة والمصطلحات بالإنجليزي والمعادلات بـ LaTeX، واذكر رقم الصفحة، وما تخترعش معلومة. ممنوع أي لغة غير العربي والإنجليزي. التزم بالتعليمات والمقتطفات اللي تحت.`;
+
 function buildSystemPrompt(context) {
   if (!context || typeof context !== 'string') return SYSTEM_PROMPT;
-  return `${SYSTEM_PROMPT}\n\n===== سياق إضافي من الموقع (بصمة الدكتور، الفخاخ، أسئلة مقالية وصفحات مطابقة) =====\n${context.slice(0, MAX_CONTEXT_CHARS)}`;
+  return `${CORE_PROMPT}\n\n===== سياق إضافي من الموقع (بصمة الدكتور، الفخاخ، أسئلة مقالية وصفحات مطابقة) =====\n${context.slice(0, MAX_CONTEXT_CHARS)}`;
 }
 
 // Replies must be Arabic + English only. Some fallback models drift into Chinese/Russian/etc.;
@@ -102,14 +110,14 @@ export default async function handler(req, res) {
 
   // 1. Gemini: best model first across all keys, then the next model.
   const badGeminiKeys = new Set();
-  for (const model of GEMINI_MODELS) {
+  for (const model of restingLast(GEMINI_MODELS, m => m)) {
     if (!GEMINI_KEYS.length || timeLeft() < 5000) break;
     let modelMissing = false;
     for (let i = 0; i < GEMINI_KEYS.length && !modelMissing; i++) {
       const keyIndex = (currentGeminiIndex + i) % GEMINI_KEYS.length;
       if (badGeminiKeys.has(keyIndex) || timeLeft() < 5000) continue;
       try {
-        const ms = Math.min(HEAVY_MODELS.has(model) ? HEAVY_CALL_TIMEOUT_MS : PER_CALL_TIMEOUT_MS, timeLeft() - 1500);
+        const ms = Math.min(GEMINI_CALL_TIMEOUT_MS, timeLeft() - 1500);
         const text = await callGemini(GEMINI_KEYS[keyIndex], model, prompt, history, imageBase64, systemPrompt, ms);
         if (text && foreignCount(text) > 3) {
           tried.push(`gemini/${model}#${keyIndex}: foreign-script`);
@@ -119,21 +127,25 @@ export default async function handler(req, res) {
         }
         if (text) {
           currentGeminiIndex = (keyIndex + 1) % GEMINI_KEYS.length;
+          if (tried.length) console.warn('AI fallback used, failed first:', tried.join(' | '));
           return res.status(200).json({ reply: text, provider: 'gemini', model, keyIndex });
         }
       } catch (err) {
         tried.push(`gemini/${model}#${keyIndex}: ${err.status || ''}`);
         if (err.status === 404) modelMissing = true;            // model not available: skip it for all keys
-        if (!err.status && HEAVY_MODELS.has(model)) modelMissing = true;   // too slow right now: go to a faster model
+        if (!err.status || err.status === 503) { modelMissing = true; coolingUntil.set(model, Date.now() + COOLDOWN_MS); }   // too slow or overloaded right now: next model
         if (err.status === 400 && /api key/i.test(err.message)) badGeminiKeys.add(keyIndex);
-        if (err.status === 401 || err.status === 403) modelMissing = true;   // model not allowed for these keys (e.g. paid-only): skip the model, keep the key
+        if (err.status === 401) badGeminiKeys.add(keyIndex);     // dead key: skip it for every model
+        if (err.status === 403) modelMissing = true;   // model not allowed for these keys (e.g. paid-only): skip the model, keep the key
       }
     }
   }
 
+  if (GEMINI_KEYS.length && badGeminiKeys.size === GEMINI_KEYS.length) console.warn('All Gemini keys were rejected (HTTP 400/401): replace GEMINI_API_KEYS');
+
   // 2. OpenRouter free models as fallback.
   const badORKeys = new Set();
-  for (const m of OPENROUTER_MODELS) {
+  for (const m of restingLast(OPENROUTER_MODELS, x => x.id)) {
     if (!OPENROUTER_KEYS.length || timeLeft() < 5000) break;
     if (imageBase64 && !m.vision) continue;
     let modelMissing = false;
@@ -141,7 +153,7 @@ export default async function handler(req, res) {
       const keyIndex = (currentORIndex + i) % OPENROUTER_KEYS.length;
       if (badORKeys.has(keyIndex) || timeLeft() < 5000) continue;
       try {
-        const text = await callOpenRouter(OPENROUTER_KEYS[keyIndex], m.id, prompt, history, imageBase64, systemPrompt, Math.min(PER_CALL_TIMEOUT_MS, timeLeft() - 1500));
+        const text = await callOpenRouter(OPENROUTER_KEYS[keyIndex], m, prompt, history, imageBase64, systemPrompt, Math.min(PER_CALL_TIMEOUT_MS, timeLeft() - 1500));
         if (text && foreignCount(text) > 3) {
           tried.push(`openrouter/${m.id}#${keyIndex}: foreign-script`);
           if (!lastResort) lastResort = { reply: text, provider: 'openrouter', model: m.id, keyIndex };
@@ -150,11 +162,13 @@ export default async function handler(req, res) {
         }
         if (text) {
           currentORIndex = (keyIndex + 1) % OPENROUTER_KEYS.length;
+          if (tried.length) console.warn('AI fallback used, failed first:', tried.join(' | '));
           return res.status(200).json({ reply: text, provider: 'openrouter', model: m.id, keyIndex });
         }
       } catch (err) {
-        tried.push(`openrouter/${m.id}#${keyIndex}: ${err.status || ''}`);
-        if (err.status === 404 || err.status === 400) modelMissing = true;
+        tried.push(`openrouter/${m.id}#${keyIndex}: ${err.status || 'timeout'}`);
+        if (!err.status || err.status === 404 || err.status === 400 || err.status === 503) modelMissing = true;
+        if (!err.status || err.status === 503) coolingUntil.set(m.id, Date.now() + COOLDOWN_MS);
         if (err.status === 401 || err.status === 402) badORKeys.add(keyIndex);
       }
     }
@@ -169,7 +183,10 @@ async function fetchWithTimeout(url, options, ms = PER_CALL_TIMEOUT_MS) {
   const controller = new AbortController();
   const t = setTimeout(() => controller.abort(), ms);
   try {
-    return await fetch(url, { ...options, signal: controller.signal });
+    // Read the body inside the time limit too: OpenRouter sends headers early and the text much later
+    const r = await fetch(url, { ...options, signal: controller.signal });
+    const body = await r.text();
+    return { ok: r.ok, status: r.status, text: async () => body, json: async () => JSON.parse(body) };
   } finally {
     clearTimeout(t);
   }
@@ -188,7 +205,7 @@ function trimHistory(history) {
   }));
 }
 
-async function callOpenRouter(apiKey, model, prompt, history, imageBase64, systemPrompt, timeoutMs = PER_CALL_TIMEOUT_MS) {
+async function callOpenRouter(apiKey, { id: model, reasoning }, prompt, history, imageBase64, systemPrompt, timeoutMs = PER_CALL_TIMEOUT_MS) {
   const messages = [{ role: 'system', content: systemPrompt }];
   for (const h of trimHistory(history)) messages.push({ role: h.user ? 'user' : 'assistant', content: h.text });
 
@@ -216,7 +233,7 @@ async function callOpenRouter(apiKey, model, prompt, history, imageBase64, syste
         'HTTP-Referer': 'https://dip-exam-hub.local',
         'X-Title': 'DIP Master Hub'
       },
-      body: JSON.stringify({ model, messages, temperature: 0.3, max_tokens: 8192 })
+      body: JSON.stringify({ model, messages, temperature: 0.3, max_tokens: 8192, ...(reasoning ? { reasoning } : {}) })
     }, left);
     if (!response.ok) {
       if (all) break;
@@ -233,7 +250,7 @@ async function callOpenRouter(apiKey, model, prompt, history, imageBase64, syste
 }
 
 async function callGemini(apiKey, model, prompt, history, imageBase64, systemPrompt, timeoutMs = PER_CALL_TIMEOUT_MS) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   const contents = [];
   for (const h of trimHistory(history)) {
     if (!contents.length && !h.user) continue;   // Gemini wants the conversation to start with a user turn
@@ -259,7 +276,7 @@ async function callGemini(apiKey, model, prompt, history, imageBase64, systemPro
     if (round > 0 && left < 4000) break;
     const response = await fetchWithTimeout(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents,
