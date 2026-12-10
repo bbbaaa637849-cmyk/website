@@ -5,6 +5,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import chatHandler from './api/chat.js';
 
@@ -19,13 +20,46 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp',
   '.ico': 'image/x-icon', '.pdf': 'application/pdf', '.woff': 'font/woff',
-  '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.map': 'application/json'
+  '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.map': 'application/json',
+  '.webmanifest': 'application/manifest+json; charset=utf-8'
 };
+const COMPRESSIBLE = /^(text\/|application\/(json|manifest\+json|javascript))|image\/svg/;
 
 // Never serve secrets, backups, server code or helper scripts.
-const BLOCKED = /(^|\/)(\.[^/]*|_backup[^/]*|node_modules|api|server\.js|server\.ps1|package(-lock)?\.json|[^/]*\.ps1|[^/]*\.bat)(\/|$)/i;
+const BLOCKED = /(^|\/)(\.[^/]*|_backup[^/]*|node_modules|api|data|server\.js|server\.ps1|package(-lock)?\.json|[^/]*\.ps1|[^/]*\.bat)(\/|$)/i;
 
+// ---- Persistent data (arena leaderboard) ----
+// On Railway, attach a Volume and it is mounted at RAILWAY_VOLUME_MOUNT_PATH; DATA_DIR overrides it.
+// Without a volume the file lives in ./data, which survives restarts but NOT redeploys.
+const DATA_DIR = process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || path.join(ROOT, 'data');
+const ARENA_FILE = path.join(DATA_DIR, 'arena.json');
 const arenaCompetitors = new Map();
+let arenaDirty = false;
+try {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  for (const f of [ARENA_FILE, ARENA_FILE + '.bak']) {
+    if (!fs.existsSync(f)) continue;
+    try {
+      const arr = JSON.parse(fs.readFileSync(f, 'utf8'));
+      if (Array.isArray(arr)) { arr.forEach(e => { const c = cleanArenaEntry(e); if (c) arenaCompetitors.set(c.id, c); }); break; }
+    } catch (e) { console.error('arena file unreadable, trying backup:', f); }
+  }
+  console.log(`Data dir: ${DATA_DIR} (${process.env.RAILWAY_VOLUME_MOUNT_PATH ? 'Railway volume' : 'local disk'}), arena entries: ${arenaCompetitors.size}`);
+} catch (e) { console.error('data dir error:', e.message); }
+
+// Atomic save: write a temp file, keep the previous file as .bak, then rename.
+function saveArena() {
+  if (!arenaDirty) return;
+  arenaDirty = false;
+  try {
+    const tmp = ARENA_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify([...arenaCompetitors.values()]));
+    if (fs.existsSync(ARENA_FILE)) fs.copyFileSync(ARENA_FILE, ARENA_FILE + '.bak');
+    fs.renameSync(tmp, ARENA_FILE);
+  } catch (e) { arenaDirty = true; console.error('arena save failed:', e.message); }
+}
+setInterval(saveArena, 5000).unref();
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { saveArena(); process.exit(0); });
 
 function readBody(req) {
   return new Promise((resolve, reject) => {
@@ -75,14 +109,28 @@ async function handleChat(req, res) {
   }
 }
 
+// Only plain, short text and clamped numbers are stored, so nothing stored can run as HTML.
+function cleanArenaEntry(e) {
+  if (!e || typeof e !== 'object') return null;
+  const txt = (v, n) => (typeof v === 'string' || typeof v === 'number') ? String(v).replace(/[<>&"'`\\]/g, '').slice(0, n).trim() : '';
+  const num = (v, lo, hi) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.round(x))) : 0; };
+  const id = txt(e.id, 40);
+  if (!id) return null;
+  return { id, score: num(e.score, 0, 100000), accuracy: num(e.accuracy, 0, 100), timeSec: num(e.timeSec, 0, 86400),
+    room: txt(e.room, 40), chapter: txt(e.chapter, 40), badge: txt(e.badge, 40), ts: num(e.ts, 0, 4102444800000) };
+}
+
 async function handleArena(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') { res.writeHead(200); return res.end(); }
   if (req.method === 'POST') {
     try {
-      const entry = JSON.parse(await readBody(req));
-      if (entry && entry.id && arenaCompetitors.size < 5000) arenaCompetitors.set(String(entry.id), entry);
+      const entry = cleanArenaEntry(JSON.parse(await readBody(req)));
+      if (entry && (arenaCompetitors.size < 5000 || arenaCompetitors.has(entry.id))) {
+        arenaCompetitors.set(String(entry.id), entry);
+        arenaDirty = true;
+      }
     } catch {}
     return sendJson(res, 200, { ok: true });
   }
@@ -105,14 +153,46 @@ function serveStatic(req, res, urlPath) {
   if (!stat && !path.extname(file) && fs.existsSync(file + '.html')) { file += '.html'; stat = fs.statSync(file); } // cleanUrls
   if (!stat || !stat.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found'); }
 
+  const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
+  const etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+  const longCache = rel.startsWith('assets/') || rel.startsWith('vendor/') || rel.startsWith('icons/') || /^materials\/.+\.pdf$/i.test(rel);
   const headers = {
-    'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
-    'Content-Length': stat.size,
-    'Cache-Control': rel.startsWith('assets/') ? 'public, max-age=31536000, immutable' : 'no-cache'
+    'Content-Type': type,
+    'Cache-Control': rel === 'sw.js' ? 'no-cache, no-store' : longCache ? 'public, max-age=2592000' : 'no-cache',
+    'ETag': etag,
+    'Vary': 'Accept-Encoding'
   };
+  if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
+  // Compress text files (JS data files shrink ~4x) — a big win on weak mobile networks
+  const ae = String(req.headers['accept-encoding'] || '');
+  const enc = COMPRESSIBLE.test(type) && stat.size > 1024 ? (/\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : null) : null;
+  if (enc) {
+    const buf = compressedCache(file, stat, enc);
+    headers['Content-Encoding'] = enc;
+    headers['Content-Length'] = buf.length;
+    res.writeHead(200, headers);
+    return res.end(req.method === 'HEAD' ? undefined : buf);
+  }
+  headers['Content-Length'] = stat.size;
   res.writeHead(200, headers);
   if (req.method === 'HEAD') return res.end();
   fs.createReadStream(file).pipe(res);
+}
+
+// Compressed copies are kept in memory (keyed by file + mtime), so each file is compressed once.
+const zcache = new Map();
+function compressedCache(file, stat, enc) {
+  const key = `${enc}:${file}:${stat.mtimeMs}:${stat.size}`;
+  let buf = zcache.get(key);
+  if (!buf) {
+    const raw = fs.readFileSync(file);
+    buf = enc === 'br'
+      ? zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } })
+      : zlib.gzipSync(raw, { level: 9 });
+    if (zcache.size > 400) zcache.clear();
+    zcache.set(key, buf);
+  }
+  return buf;
 }
 
 const server = http.createServer(async (req, res) => {
@@ -120,7 +200,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (urlPath === '/api/chat') return await handleChat(req, res);
     if (urlPath === '/api/arena') return await handleArena(req, res);
-    if (urlPath === '/healthz') return sendJson(res, 200, { ok: true });
+    if (urlPath === '/healthz') return sendJson(res, 200, { ok: true, arena: arenaCompetitors.size, persistent: !!process.env.RAILWAY_VOLUME_MOUNT_PATH || !!process.env.DATA_DIR });
     return serveStatic(req, res, urlPath);
   } catch (e) {
     console.error('request error:', e && e.message);

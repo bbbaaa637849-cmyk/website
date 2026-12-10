@@ -269,6 +269,7 @@ window.DIPAgent = {
         memorySaved,
         text: replyText,
         quizConfig: responseObj.quizConfig || null,
+        inlineQuiz: responseObj.inlineQuiz || null,
         matchedPages: responseObj.matchedPages || [],
         sourceImage: attachedImg ? attachedImg.dataUrl : null
       };
@@ -1218,6 +1219,7 @@ ${mathSolution ? `حل رياضي دقيق محسوب مسبقاً:\n${mathSolut
                 </button>
               </div>
             ` : ""}
+            ${msg.inlineQuiz && window.DIPExamPlus ? window.DIPExamPlus.renderInlineQuiz(msg) : ""}
             ${msg.memorySaved && msg.memorySaved.length ? `<div class="msg-memory-note"><i class="fa-solid fa-brain"></i> اتحفظ في الذاكرة: ${msg.memorySaved.map(t => String(t).replace(/[<>&]/g, "")).join(" · ")}</div>` : ""}
             ${actions}
           </div>

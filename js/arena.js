@@ -618,6 +618,7 @@ window.DIPArena = {
 
     if (countEl) countEl.textContent = list.length;
 
+    const esc = (v) => String(v == null ? "" : v).replace(/[&<>"'`]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"})[c]);
     wrap.innerHTML = `
       <table class="dip-table leaderboard-table">
         <thead>
@@ -639,12 +640,12 @@ window.DIPArena = {
             return `
               <tr class="${isMe ? 'my-leaderboard-row' : ''}">
                 <td><strong>${rankMedal}</strong></td>
-                <td dir="ltr"><code class="anon-id-pill">${item.id}</code> ${isMe ? '<span class="badge badge-emerald">أنت (YOU)</span>' : ''}</td>
-                <td>${item.badge || "⚡ Challenger"}</td>
-                <td><span class="badge badge-indigo">${item.room || "MIDTERM-DIP-1"}</span> <small>${item.chapter || ""}</small></td>
-                <td><strong class="accent-text">${item.score} pts</strong></td>
-                <td><span class="badge ${item.accuracy >= 85 ? 'badge-emerald' : item.accuracy >= 65 ? 'badge-amber' : 'badge-muted'}">${item.accuracy}%</span></td>
-                <td>${item.timeSec}s</td>
+                <td dir="ltr"><code class="anon-id-pill">${esc(item.id)}</code> ${isMe ? '<span class="badge badge-emerald">أنت (YOU)</span>' : ''}</td>
+                <td>${esc(item.badge || "⚡ Challenger")}</td>
+                <td><span class="badge badge-indigo">${esc(item.room || "MIDTERM-DIP-1")}</span> <small>${esc(item.chapter || "")}</small></td>
+                <td><strong class="accent-text">${Number(item.score) || 0} pts</strong></td>
+                <td><span class="badge ${item.accuracy >= 85 ? 'badge-emerald' : item.accuracy >= 65 ? 'badge-amber' : 'badge-muted'}">${Number(item.accuracy) || 0}%</span></td>
+                <td>${Number(item.timeSec) || 0}s</td>
               </tr>
             `;
           }).join("")}

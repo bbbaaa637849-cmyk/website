@@ -1147,7 +1147,7 @@ window.DIPApp = {
     root.innerHTML = `
       <div class="glass-card essays-hero">
         <span class="badge badge-danger"><i class="fa-solid fa-crosshairs"></i> مبني 100% على مذكرة د. الموجي + Quiz 1</span>
-        <h2>المقالي المتوقع — Chapters 4, 5 & 6 <span class="essays-hero-count">(${all.length} سؤال)</span></h2>
+        <h2>المقالي المتوقع — Chapters 1 → 6 <span class="essays-hero-count">(${all.length} سؤال)</span></h2>
         <p class="text-muted essays-hero-sub">كل سؤال معاه رقم الصفحة في المذكرة، وليه متوقع، وإجابة نموذجية بالقوانين. راجعت ${reviewed} من ${all.length}.</p>
         <div class="mini-progress-track" style="margin-top:8px"><div class="mini-progress-fill" style="width:${Math.round(reviewed / all.length * 100)}%; background:var(--accent-emerald)"></div></div>
       </div>
@@ -1174,7 +1174,7 @@ window.DIPApp = {
         <div class="essays-main">
           <div class="glass-card essays-filters ${this.essayFiltersOpen ? "is-open" : ""}" id="essays-filters-panel">
             <div class="essay-filter-row"><span>الشابتر:</span>
-              <div class="chip-scroller">${chip("ch", "all", `الكل (${all.length})`)}${chip("ch", "4", `Ch.4 Frequency (${byCh(4)})`)}${chip("ch", "5", `Ch.5 Restoration (${byCh(5)})`)}${chip("ch", "6", `Ch.6 Segmentation (${byCh(6)})`)}</div>
+              <div class="chip-scroller">${chip("ch", "all", `الكل (${all.length})`)}${chip("ch", "1", `Ch.1 (${byCh(1)})`)}${chip("ch", "2", `Ch.2 (${byCh(2)})`)}${chip("ch", "3", `Ch.3 Sharpening (${byCh(3)})`)}${chip("ch", "4", `Ch.4 Frequency (${byCh(4)})`)}${chip("ch", "5", `Ch.5 Restoration (${byCh(5)})`)}${chip("ch", "6", `Ch.6 Segmentation (${byCh(6)})`)}</div>
             </div>
             <div class="essay-filter-row"><span>الأولوية:</span>
               <div class="chip-scroller">${chip("prio", "all", "الكل")}${chip("prio", "Critical", "🔥 Critical")}${chip("prio", "High", "⭐ High")}${chip("prio", "Medium", "Medium")}</div>
@@ -1783,7 +1783,7 @@ window.DIPApp = {
                   <span class="opt-circle">${String.fromCharCode(65 + optIdx)}</span>
                   <div class="opt-content-col">
                     <div class="opt-en-line" dir="ltr">${optEn}</div>
-                    ${showAr ? `<div class="opt-ar-line" dir="rtl">${q.optionsAr[optIdx]}</div>` : ""}
+                    ${showAr && q.optionsAr && q.optionsAr[optIdx] !== optEn ? `<div class="opt-ar-line" dir="rtl">${q.optionsAr[optIdx]}</div>` : ""}
                   </div>
                 </button>
               `;

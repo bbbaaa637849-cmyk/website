@@ -15,3 +15,6 @@ Digital Image Processing_HD (1).pdf
 DIP Quiz 1 - Model (1) Solved.pdf
 السنين الماضيه/
 !.env.example
+
+# Runtime data written by server.js when no Railway volume is attached
+data/
