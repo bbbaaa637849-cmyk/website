@@ -156,7 +156,7 @@ window.DIPLabs = {
         <!-- LAB 2: HISTOGRAM EQUALIZATION STEP-BY-STEP SOLVER (TABLE 3.1) -->
         <div class="lab-card glass-card lab-panel ${act === 'histeq' ? 'active' : ''}" data-lab="histeq">
           <div class="lab-header">
-            <span class="badge badge-indigo"><i class="fa-solid fa-chart-Simple"></i> Example 3.4 & Table 3.1 Solver</span>
+            <span class="badge badge-indigo"><i class="fa-solid fa-chart-simple"></i> Example 3.4 & Table 3.1 Solver</span>
             <h3>حلال مسائل تسوية الهيستوجرام بالخطوات (Histogram Equalization Solver)</h3>
             <p class="text-muted">محمل مسبقاً بمثال الكتاب الشهير (صـ 61-62: 3-bit image, $L=8$, $64\\times 64 = 4096$ pixels). يمكنك تعديل أعداد البكسلات $n_k$ لحل أي مسألة ميدتيرم فوراً!</p>
           </div>

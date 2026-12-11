@@ -464,3 +464,11 @@ body.agent-focus .agent-quick-menu { z-index: 100002; }
   background: rgba(16, 185, 129, 0.1); border: 1px dashed rgba(16, 185, 129, 0.45); color: var(--ok-text);
 }
 @media (max-width: 768px) { .msg-model { max-width: 130px; } }
+
+/* A long answer in several messages, and the one being written now */
+.chat-msg-part .chat-avatar { visibility: hidden; height: 0; }
+.chat-msg-part .chat-meta { display: none; }
+.chat-msg-part { margin-top: -6px; }
+.is-writing .chat-text > :last-child::after { content: ""; display: inline-block; width: 8px; height: 1em; margin-inline-start: 4px; vertical-align: -0.15em; border-radius: 2px; background: currentColor; animation: dip-caret 1s steps(2) infinite; }
+@keyframes dip-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .is-writing .chat-text > :last-child::after { animation: none; } }

@@ -107,7 +107,7 @@ window.DIPSearch = (function () {
     "the a an of and or in is are was be to for on with by at as it its this that these those what how why when which explain give me please between difference compare example question chapter page from can do does we you i").split(/\s+/));
 
   const normAr = t => String(t || "").toLowerCase()
-    .replace(/[ً-ٰٟـ]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
+    .replace(/[ً-ٰٟـ]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/پ/g, "ب").replace(/ڤ/g, "ف").replace(/[چگ]/g, "ج").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي")
     .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
   const stopNorm = new Set([...STOP].map(normAr));
 

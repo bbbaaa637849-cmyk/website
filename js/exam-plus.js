@@ -339,14 +339,7 @@
     parseRequest(text, opts = {}) {
       const raw = this.normalizeDigits(text || "");
       const q = raw.toLowerCase();
-      const wantsQuiz = /(اسئل|أسئل|إسئل|سؤال|سوال|امتحان|اختبار|كويز|كوز|quiz|questions|exam|test|امتحن|mcq)/.test(q);
-      if (!wantsQuiz) return null;
-      if (!opts.force) {
-        const asks = /(اعمل|إعمل|عمل لي|اعملي|إعملي|اعملى|عاوز|عايز|عايزه|عاوزه|هات|هاتلي|جهز|جهّز|حضر|حضّر|ولد|ولّد|امتحني|امتحنّي|اختبرني|ابدأ|ابدا|ابعت|ابعتلي|كويز|quiz|test me|make|generate|give me|\d+\s*(سؤال|سوال|اسئل|أسئل|question|mcq))/.test(q);
-        if (!asks) return null;
-        // "عندي سؤال عن ..." / "اشرحلي" are questions, not quiz requests
-        if (/^(عندي سؤال|سؤال عن|اشرح|وضح|فهمني|explain)/.test(q.trim()) && !/\d/.test(q)) return null;
-      }
+      if (!opts.force && !window.DIPBrain.wantsQuiz(raw)) return null;
       if (/(حقيقي|الكويز الحقيقي|كويز ?1(?!\d)|quiz ?1(?!\d)|الكويز الأول|الكويز الاول|أسئلة الدكتور نفسه|اسئلة الدكتور نفسه|real quiz)/.test(q)) return { real: true };
 
       let type = "mcq";
@@ -359,7 +352,8 @@
       if (m) { const n = parseInt(m[1], 10); if (n >= 1 && n <= 60) count = n; }
       const words = [[/(خمستاشر|خمسة عشر|خمسه عشر|fifteen)/, 15], [/(عشرين|twenty)/, 20], [/(عشرة|عشره|عشر أسئلة|عشر اسئلة|ten)/, 10], [/(خمس أسئلة|خمس اسئلة|خمسة|five)/, 5], [/(تلاتين|ثلاثين|thirty)/, 30]];
       if (!count) for (const [re, n] of words) if (re.test(q)) { count = n; break; }
-      if (!count) count = type === "essay" || type === "both" ? 15 : 15;
+      if (!count && /(^|\s)(سؤال|سوال|question)(\s|$)/.test(q) && !/(اسئل|أسئل|إسئل|questions|كويز|امتحان|اختبار)/.test(q)) count = 1;   // "هات سؤال على Sobel"
+      if (!count) count = 15;
 
       // chapters (can be several: "شابتر 4 و 5")
       const chs = new Set();
@@ -714,5 +708,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => X.patch());
   else X.patch();
   // app.js inits on DOMContentLoaded too; make sure the exam center gets the new options after it renders
-  window.addEventListener("load", () => { X.patch(); X.enhanceExamCenter(); });
+  window.addEventListener("dip-ready", () => { X.patch(); X.enhanceExamCenter(); });
 })();

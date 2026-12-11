@@ -198,6 +198,17 @@ body.save-data * { animation: none !important; transition: none !important; }
 .vid-player footer { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .vid-player { max-height: calc(100dvh - 16px); overflow-y: auto; }
 .vid-cut { color: var(--accent-text) !important; font-weight: 700; }
+.vid-cut bdi { display: block; font-weight: 500; color: var(--text-secondary); }
+.vid-wait { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; text-align: center; color: #e2e8f0; font-weight: 700; }
+.vid-wait .btn-secondary { min-height: 44px; color: #fff; background: #334155; }
+.vid-parts-title { display: block; margin-bottom: 6px; font-size: 0.9rem; }
+.vid-map { position: relative; height: 12px; border-radius: 99px; background: var(--accent-emerald); overflow: hidden; margin-bottom: 8px; }
+.vid-map i { position: absolute; top: 0; bottom: 0; background: #ef4444; }
+.vid-map em { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 0 1px #0f172a; }
+.vid-parts li span b, .vid-parts li small { display: block; }
+.vid-parts li small { color: var(--text-secondary); }
+.vid-parts li span b { color: var(--text-primary); }
+.vid-parts li.is-now { background: rgba(239, 68, 68, 0.16); border-radius: 8px; padding-inline: 8px; }
 .vid-tip { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px; background: var(--bg-input); border-bottom: 1px solid var(--border-glass); font-size: 0.84rem; font-weight: 700; }
 .vid-tip[hidden], .vid-parts:empty { display: none; }
 .vid-parts { font-size: 0.82rem; }
@@ -225,3 +236,9 @@ body.save-data * { animation: none !important; transition: none !important; }
 .vid-guide { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 10px 0; padding: 12px; border: 1px solid var(--border-glass); border-radius: 12px; font-size: 0.86rem; line-height: 1.8; }
 .vid-guide[hidden] { display: none; }
 .vid-save a { text-decoration: none; }
+
+/* While js/boot.js is still loading the rest of the site */
+.is-arriving::after { content: ""; position: fixed; top: 0; inset-inline: 0; height: 3px; z-index: 100000; background: linear-gradient(90deg, transparent, var(--accent-indigo), transparent); animation: dip-arrive 1.1s linear infinite; }
+@keyframes dip-arrive { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .is-arriving::after { animation: none; } }
+.is-arriving .tab-section.active:not(#tab-study)::before { content: "ثانية واحدة، بيكمل تحميل..."; display: block; padding: 40px 16px; text-align: center; color: var(--text-secondary); font-weight: 700; }

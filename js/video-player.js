@@ -18,9 +18,26 @@
   const driveLink = v => `https://drive.google.com/uc?export=download&id=${encodeURIComponent(v.drive)}`;   // opens as a normal download
   const drivePlayer = v => `https://drive.google.com/file/d/${encodeURIComponent(v.drive)}/preview`;
 
-  const streamUrl = v => `/media/vstream/${encodeURIComponent(v.drive)}?size=${v.bytes}`;   // answered by sw.js, never by the server
+  // Answered by sw.js, never by the server. "head" is the small index placed before the file (tools/video_heads.py).
+  const headUrl = v => `/materials/vidhead/${encodeURIComponent(v.id)}.vhd.gz`;
+  const streamUrl = v => `/media/vstream/${encodeURIComponent(v.drive)}?size=${v.bytes}&id=${encodeURIComponent(v.id)}${v.head && window.DecompressionStream ? `&head=${v.head}` : ""}`;
   let refusedAt = 0;   // Google sometimes refuses the API for a while (too many requests from one network): use its own player meanwhile
-  const canStream = () => V.oneTap && Date.now() - refusedAt > 10 * 60000 && "serviceWorker" in navigator && !!navigator.serviceWorker.controller;
+  // Right after the first visit the key or the service worker may still be on the way: wait a little instead of giving up
+  async function canStream() {
+    if (Date.now() - refusedAt < 10 * 60000 || !("serviceWorker" in navigator)) return false;
+    const until = Date.now() + 8000;
+    if (!key) await V.config();
+    while (!navigator.serviceWorker.controller && Date.now() < until) await new Promise(r => setTimeout(r, 200));
+    return !!key && !!navigator.serviceWorker.controller;
+  }
+  async function readHead(v) {
+    if (!v.head || !window.DecompressionStream) return null;
+    try {
+      const r = await fetch(headUrl(v)); if (!r.ok) return null;   // kept by sw.js, so it is there offline too
+      const b = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).blob();
+      return b.size === v.head ? b : null;
+    } catch (e) { return null; }
+  }
   const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const SKIP_KEY = "dip_vid_skip_v1";
   const skipOn = () => { try { return localStorage.getItem(SKIP_KEY) !== "0"; } catch (e) { return true; } };
@@ -64,7 +81,19 @@
         keys.forEach(k => this.have.set(k[0], (this.have.get(k[0]) || 0) + 1));
       } catch (e) {}
       this.paint();
-      try { const r = await fetch("/api/config"); const c = r.ok ? await r.json() : {}; if (c.driveKey) { key = c.driveKey; this.oneTap = true; this.paint(); if (window.DIPAppTab) DIPAppTab.refresh(); } } catch (e) {}
+      if (navigator.onLine) this.config();
+      window.addEventListener("online", () => { if (!key) this.config(); });
+    },
+    // The key for reading the owner's Drive files. Asked again later if this try fails.
+    config() {
+      return this._cfg || (this._cfg = (async () => {
+        for (let i = 0; i < 3 && !key; i++) {
+          if (i) await new Promise(r => setTimeout(r, 800 * i));
+          try { const r = await fetch("/api/config"); if (!r.ok) continue; const c = await r.json(); if (!c.driveKey) break; key = c.driveKey; } catch (e) {}
+        }
+        this._cfg = null;
+        if (key && !this.oneTap) { this.oneTap = true; this.paint(); if (window.DIPAppTab) DIPAppTab.refresh(); }
+      })());
     },
 
     // ---- adding files the student downloaded ----
@@ -78,7 +107,7 @@
         try {
           await this.needSpace(v.bytes);
           for (let n = 0; n < partsOf(v); n++) await run("readwrite", s => s.put(f.slice(n * PART, Math.min(v.bytes, (n + 1) * PART)), [v.id, n]));
-          this.have.set(v.id, partsOf(v)); ok++;
+          this.have.set(v.id, partsOf(v)); ok++; await readHead(v);
         } catch (e) { this.note = e.message === "space" || e.name === "QuotaExceededError" ? "⚠️ مساحة الجهاز مش مكفية. امسح فيديو محفوظ أو فضّي مساحة." : "⚠️ ما عرفناش نضيف الملف. جرب تاني."; bad = 0; break; }
       }
       if (window.DIPOffline) DIPOffline.persist(true);
@@ -146,6 +175,7 @@
       const saved = new Set((await run("readonly", s => s.getAllKeys(range(v.id)))).map(k => k[1]));
       this.have.set(v.id, saved.size);
       await this.needSpace(v.bytes - saved.size * PART);
+      await readHead(v);
       for (let n = 0; n < partsOf(v); n++) {
         if (saved.has(n)) continue;
         const from = n * PART, to = Math.min(v.bytes, from + PART) - 1;
@@ -173,7 +203,7 @@
     },
     async localUrl(id) {
       if (!this.isSaved(id)) return null;
-      try { return URL.createObjectURL(new Blob(await run("readonly", s => s.getAll(range(id))), { type: "video/mp4" })); } catch (e) { return null; }
+      try { return URL.createObjectURL(new Blob([...[await readHead(this.byId(id))].filter(Boolean), ...await run("readonly", s => s.getAll(range(id)))], { type: "video/mp4" })); } catch (e) { return null; }
     },
 
     // ---- drawing: every [data-vid] row on the page, and the totals ----
@@ -201,6 +231,7 @@
     },
 
     // Minutes left out of a video, for the cards
+    skipList(v) { return (v.skip || []).filter(([a, b]) => b - a >= 20).map(([a, b]) => `${clock(a)}–${clock(b)}`); },
     skipNote(v) {
       const cut = (v.skip || []).reduce((n, [a, b]) => n + b - a, 0);
       if (cut < 60) return "";
@@ -211,23 +242,53 @@
     // ---- player ----
     async open(id, t) {
       const v = this.byId(id); if (!v) return;
+      const turn = ++opened, mine = () => turn === opened && box.open;
+      show(v.title, waiting("بنجهز الفيديو..."), null); parts(v, null, true);
+      this.about(v);
       const local = await this.localUrl(id);
-      if (!local && !navigator.onLine) return toast("✈️ الفيديو ده مش محفوظ على جهازك. نزّله وضيفه للمنصة وإنت على النت، وهيشتغل بعدها من غيره.", 5000);
-      const toGoogle = () => { show(v.title, googlePlayer(v), null); parts(v, null); };
-      if (local) { const el = player(local, t, () => toast("النسخة المحفوظة مش شغالة. امسحها وضيفها تاني.", 5000)); show(v.title, el, local); parts(v, el); }
-      else if (canStream()) {
-        let slow; const el = player(streamUrl(v), t, () => { clearTimeout(slow); refusedAt = Date.now(); toGoogle(); });
-        slow = setTimeout(() => { if (el.isConnected && !el.readyState) { el.onerror = null; el.removeAttribute("src"); el.load(); refusedAt = Date.now(); toGoogle(); } }, 15000);
-        el.addEventListener("loadedmetadata", () => clearTimeout(slow));
-        show(v.title, el, null); parts(v, el);
-      } else toGoogle();
+      if (!mine()) { if (local) URL.revokeObjectURL(local); return; }
+      // Opens right after an opening part that is not in the notes, instead of loading it first
+      const first = skipOn() ? (v.skip || []).findIndex(([a, b]) => (t || 0) >= a && (t || 0) < b - 0.3 && b < v.len) : -1, from = t;
+      if (first >= 0) t = v.skip[first][1];
+      let told = false;
+      const put = (el, url) => { show(v.title, el, url); const vid = el.tagName === "VIDEO"; parts(v, vid ? el : null, false, vid && !told ? first : -1); if (vid) told = true; };
+      const toGoogle = () => { t = from; if (mine()) put(googlePlayer(v), null); };
+      if (local) return put(player(local, t, () => toast("النسخة المحفوظة مش شغالة. امسحها وضيفها تاني.", 5000)), local);
+      const noNet = at => { if (!mine()) return; const w = waiting(`✈️ ${at ? "النت قطع." : "مفيش نت، والفيديو ده مش محفوظ على جهازك."}`, "جرب تاني"); w.querySelector("button").onclick = () => this.open(id, at || t); put(w, null); };
+      if (!navigator.onLine) return noNet(0);
+      if (!await canStream()) return toGoogle();
+      if (!mine()) return;
+      // Our player. A cut in the middle: two more tries from the same second, then say it is the net, or use Google's frame.
+      let tries = 0;
+      const start = at => {
+        let slow, last = at || 0;
+        const fail = async () => {
+          clearTimeout(slow); el.onerror = null; el.removeAttribute("src"); el.load();
+          if (!mine()) return;
+          const played = last > (at || 0) + 1;
+          if (played) tries = 0;
+          if (tries++ < (played || at ? 2 : 1)) { await new Promise(r => setTimeout(r, 700 * tries)); if (mine()) start(last); return; }
+          const net = await fetch("/healthz", { cache: "no-store" }).then(r => r.ok, () => false);
+          if (!net) return noNet(last);
+          refusedAt = Date.now(); toGoogle();
+        };
+        const el = player(streamUrl(v), at, fail);
+        slow = setTimeout(() => { if (el.isConnected && el.readyState < 2) { tries = 9; fail(); } }, 20000);
+        el.addEventListener("loadeddata", () => clearTimeout(slow));
+        el.addEventListener("timeupdate", () => { if (el.currentTime) last = el.currentTime; });
+        put(el, null);
+      };
+      start(t);
+    },
+    about(v) {
+      const id = v.id;
       box.querySelector(".vid-about").innerHTML = `<div class="vid-save" data-vid="${esc(id)}"></div>
         <div class="vid-foot"><small>الشرح: ${esc(v.channel || "صاحب القناة")} • <a href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener">قناته على يوتيوب</a></small></div>`;
       this.paint();
     }
   };
 
-  let box = null, tipTimer = 0;
+  let box = null, tipTimer = 0, opened = 0;
   function googlePlayer(v) {
     const f = document.createElement("iframe");
     f.src = drivePlayer(v); f.title = v.title; f.allow = "autoplay; fullscreen"; f.allowFullscreen = true;
@@ -241,31 +302,53 @@
     return el;
   }
 
-  // Jumps over the parts that are not in the notes, and lists them under the video. el = null: Google's frame, list only.
-  function parts(v, el) {
+  // Jumps over the parts that are not in the notes, and shows them: red on the bar, and from/to in the list.
+  // el = null: Google's frame cannot be steered, so they are only shown. soon = the player is still loading.
+  function parts(v, el, soon, skipped = -1) {
     const host = box.querySelector(".vid-parts"), tip = box.querySelector(".vid-tip"), list = v.skip || [];
     clearTimeout(tipTimer); tip.hidden = true; host.innerHTML = "";
     if (!list.length) return;
-    let allowed = -1;   // allowed: a part the student chose to watch
-    host.innerHTML = `${el ? `<label class="vid-auto"><input type="checkbox" ${skipOn() ? "checked" : ""}> نط لوحده الأجزاء اللي مش في المذكرة</label>` : `<b>الأجزاء دي مش في المذكرة، عدّيها:</b>`}
-      <ul>${list.map(([a, b, why], i) => `<li><span><bdi dir="ltr">${clock(a)} – ${clock(b)}</bdi> ${esc(why)}</span>${el ? `<button type="button" class="btn-chip" data-part="${i}">شغّله</button>` : ""}</li>`).join("")}</ul>`;
+    const len = v.len || Math.max(...list.map(p => p[1]));
+    let allowed = -1, warned = -1;   // allowed: a part the student chose to watch
+    host.innerHTML = `<b class="vid-parts-title">🚫 أجزاء مش في مذكرة د. الموجي</b>
+      <div class="vid-map" dir="ltr" aria-hidden="true">${list.map(([a, b]) => `<i style="left:${100 * a / len}%;width:${Math.max(0.8, 100 * (b - a) / len)}%"></i>`).join("")}<em hidden></em></div>
+      <ul>${list.map(([a, b, why], i) => `<li data-row="${i}"><span><b>من <bdi dir="ltr">${clock(a)}</bdi> لـ <bdi dir="ltr">${clock(b)}</bdi></b><small>${esc(why)}</small></span>${el ? `<button type="button" class="btn-chip" data-part="${i}">شغّله</button>` : ""}</li>`).join("")}</ul>
+      ${el ? `<label class="vid-auto"><input type="checkbox" ${skipOn() ? "checked" : ""}> عدّي الأجزاء دي لوحدك</label>` : soon ? "" : `<small>المشغل الحالي بتاع جوجل ومش بيعدّيها لوحده، فعدّيها بإيدك.</small>`}`;
     if (!el) return;
+    const dot = host.querySelector(".vid-map em"), rows = host.querySelectorAll("[data-row]");
     const watch = i => { allowed = i; tip.hidden = true; el.currentTime = list[i][0] + 0.05; el.play().catch(() => {}); };
+    const say = (text, button, fn, ms) => {
+      tip.innerHTML = `<span>${text}</span><button type="button" class="btn-chip">${button}</button>`;
+      tip.querySelector("button").onclick = fn; tip.hidden = false; clearTimeout(tipTimer);
+      if (ms) tipTimer = setTimeout(() => { tip.hidden = true; }, ms);
+    };
     host.querySelector("input").onchange = e => { try { localStorage.setItem(SKIP_KEY, e.target.checked ? "1" : "0"); } catch (x) {} allowed = -1; check(); };
     host.onclick = e => { const b = e.target.closest("[data-part]"); if (b) watch(+b.dataset.part); };
+    const skippedMsg = (i, last) => say(`${last ? "✅ خلص الجزء اللي علينا. الباقي" : "⏭ عدّينا"} من <bdi dir="ltr">${clock(list[i][0])}</bdi> لـ <bdi dir="ltr">${clock(list[i][1])}</bdi>: ${esc(list[i][2])}`, "شغّله", () => watch(i), last ? 0 : 8000);
+    if (skipped >= 0) skippedMsg(skipped, false);
     const check = () => {
-      if (!el.isConnected || !el.readyState || el.currentTime > el.duration - 0.5) return;
+      if (!el.isConnected || !el.readyState) return;
       const now = el.currentTime, i = list.findIndex(([a, b]) => now >= a && now < b - 0.3);
-      if (i < 0) { if (allowed >= 0 && !el.seeking) allowed = -1; return; }
-      if (i === allowed || !skipOn() || el.ended) return;
-      const last = list[i][1] >= v.len;
-      el.currentTime = last ? el.duration : list[i][1];
-      tip.innerHTML = `<span>${last ? "✅ خلص الجزء اللي علينا. الباقي" : "⏭ نطينا"}: ${esc(list[i][2])}</span><button type="button" class="btn-chip">شغّله</button>`;
-      tip.querySelector("button").onclick = () => watch(i);
-      tip.hidden = false; clearTimeout(tipTimer);
-      if (!last) tipTimer = setTimeout(() => { tip.hidden = true; }, 7000);
+      dot.hidden = false; dot.style.left = 100 * Math.min(1, now / len) + "%";
+      rows.forEach((r, k) => r.classList.toggle("is-now", k === i));
+      if (now > el.duration - 0.5) return;
+      if (i < 0) { if (allowed >= 0 && !el.seeking) allowed = -1; if (warned >= 0) { warned = -1; tip.hidden = true; } return; }
+      if (el.ended) return;
+      const last = list[i][1] >= v.len, jump = () => { allowed = -1; el.currentTime = last ? el.duration : list[i][1]; };
+      if (i === allowed || !skipOn()) {   // playing by choice: say so for as long as it lasts
+        if (warned !== i) { warned = i; say(`🚫 الجزء ده مش في المنهج، لحد <bdi dir="ltr">${clock(list[i][1])}</bdi>`, "عدّيه", () => { tip.hidden = true; warned = -1; jump(); }); }
+        return;
+      }
+      jump();
+      skippedMsg(i, last);
     };
     ["loadedmetadata", "timeupdate", "seeked"].forEach(n => el.addEventListener(n, check));
+  }
+  function waiting(text, button) {
+    const d = document.createElement("div");
+    d.className = "vid-wait";
+    d.innerHTML = `<span>${text}</span>${button ? `<button type="button" class="btn-secondary">${button}</button>` : ""}`;
+    return d;
   }
   function show(title, el, blobUrl) {
     if (!box) {
@@ -275,13 +358,15 @@
       box.innerHTML = `<header><b id="vid-player-title" dir="auto"></b><button type="button" aria-label="قفل الفيديو"><i class="fa-solid fa-xmark"></i></button></header><div class="vid-frame"></div><div class="vid-tip" role="status" hidden></div><footer><div class="vid-parts"></div><div class="vid-about"></div></footer>`;
       box.querySelector("header button").onclick = () => box.close();
       box.addEventListener("click", e => { if (e.target === box) box.close(); });
-      box.addEventListener("close", () => {   // stops the sound and frees the file
+      box.addEventListener("close", () => {   opened++;   // stops the sound and frees the file
         const el = box.querySelector("video"); if (el) { el.onerror = null; el.pause(); el.removeAttribute("src"); el.load(); }   // stops the download too
         box.querySelector(".vid-frame").innerHTML = ""; box.querySelector(".vid-parts").innerHTML = ""; box.querySelector(".vid-about").innerHTML = ""; box.querySelector(".vid-tip").hidden = true;
         if (box._url) { URL.revokeObjectURL(box._url); box._url = null; }
       });
       document.body.appendChild(box);
     }
+    const old = box.querySelector("video"); if (old && old !== el) { old.onerror = null; old.pause(); old.removeAttribute("src"); old.load(); }
+    if (box._url && box._url !== blobUrl) URL.revokeObjectURL(box._url);
     box._url = blobUrl;
     box.querySelector("#vid-player-title").textContent = title;
     box.querySelector(".vid-frame").replaceChildren(el);

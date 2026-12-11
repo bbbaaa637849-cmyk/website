@@ -286,7 +286,8 @@ window.DIPAgent = {
     this.userAborted = false;
     this.abortCtrl = new AbortController();
     if (window.DIPAgentUI) window.DIPAgentUI.setGenerating(true);
-    this.showTypingIndicator((userMsg.files || []).length ? "بقرأ ملفك وبطابقه مع المذكرة..." : attachedImg ? "جاري قراءة الصورة بالـ OCR ومطابقتها مع المذكرة..." : "جاري البحث في صفحات المذكرة وتجهيز الشرح المفصل...");
+    this.showTypingIndicator((userMsg.files || []).length ? "بقرأ ملفك وبطابقه مع المذكرة..." : attachedImg ? "بقرأ الصورة وبطابقها مع المذكرة..." : "ثانية واحدة...");
+    const live = this.liveAnswer(userMsg);
 
     try {
       let ocrText = "";
@@ -295,38 +296,17 @@ window.DIPAgent = {
       }
       if (this.userAborted) throw new Error("USER_ABORT");
 
-      const responseObj = await this.generateProfessorResponse(userMsg.text, attachedImg, ocrText, { skipIntent: !!userMsg.skipIntent, files: userMsg.files || [] });
-      if (this.userAborted) throw new Error("USER_ABORT");
-
-      let replyText = responseObj.text;
-      let memorySaved = [];
-      if (window.DIPAgentUI) {
-        const mem = window.DIPAgentUI.extractMemory(replyText, userMsg.text);
-        replyText = mem.text;
-        memorySaved = mem.saved;
-      }
-      const botMsg = {
-        id: "msg_" + Date.now() + "_a",
-        role: "assistant",
-        timestamp: Date.now(),
-        replyTo: userMsg.id,
-        model: responseObj.model || "",
-        memorySaved,
-        text: replyText,
-        quizConfig: responseObj.quizConfig || null,
-        inlineQuiz: responseObj.inlineQuiz || null,
-        matchedPages: responseObj.matchedPages || [],
-        fileNote: responseObj.fileNote || "",
-        sourceImage: attachedImg ? attachedImg.dataUrl : null
-      };
-
+      const responseObj = await this.generateProfessorResponse(userMsg.text, attachedImg, ocrText, { skipIntent: !!userMsg.skipIntent, files: userMsg.files || [], live });
+      if (this.userAborted && !live.started()) throw new Error("USER_ABORT");
       this.hideTypingIndicator();
-      await this.saveMessage(botMsg);
-      this.renderChatHistory();
-      if (window.DIPAgentUI) window.DIPAgentUI.scrollToMessage(botMsg.id);
+      await live.finish(responseObj, attachedImg);
     } catch (err) {
       this.hideTypingIndicator();
       const stopped = this.userAborted;
+      if (live.started()) {   // keep what was already written
+        await live.finish({ stopped, cut: !stopped }, attachedImg);
+        return;
+      }
       const fallbackMsg = {
         id: "msg_" + Date.now() + (stopped ? "_stop" : "_err"),
         role: "assistant",
@@ -345,6 +325,89 @@ window.DIPAgent = {
       if (window.DIPAgentUI) window.DIPAgentUI.setGenerating(false);
       if (window.DIPAgentUI) window.DIPAgentUI.renderArchives();
     }
+  },
+
+  // Shows the answer while it is being written. A long one becomes several messages, one after the other.
+  liveAnswer(userMsg) {
+    const self = this, Brain = window.DIPBrain, base = Date.now();
+    const ids = [], closed = [];
+    let rest = "", timer = 0, drawn = 0;
+    const clean = t => t.replace(/\[\[\s*(?:M(?:E(?:M(?:O(?:R(?:Y[^\]]*)?)?)?)?)?)?\]?$/i, "").replace(/\[\[\s*MEMORY\s*:[^\]]*\]\]/gi, "");
+    const make = (text, i, more) => ({ id: `msg_${base}_a${i || ""}`, role: "assistant", timestamp: base + i, replyTo: userMsg.id, part: i, text, ...more });
+    const list = () => document.getElementById("agent-messages-list");
+    const draw = (msg, writing) => {
+      const el = list(); if (!el) return;
+      const old = el.querySelector(`[data-msg-id="${msg.id}"]`), box = document.createElement("div");
+      box.innerHTML = self.messageHTML(msg, { writing, more: writing || msg.more });
+      const node = box.firstElementChild;
+      if (window.DIPApp) window.DIPApp.typesetMath(node);
+      if (old) old.replaceWith(node);
+      else {
+        el.appendChild(node); self.hideTypingIndicator();
+        if (!ids.includes(msg.id)) { ids.push(msg.id); if (msg.part === 0 && window.DIPAgentUI) window.DIPAgentUI.scrollToMessage(msg.id); }
+      }
+      if (window.DIPAgentUI) window.DIPAgentUI.updateScrollBtn();
+    };
+    const paint = () => {
+      timer = 0; drawn = Date.now();
+      let at;
+      while (closed.length < 9 && (at = Brain.cutAt(rest, false)) > 0) {
+        const msg = make(rest.slice(0, at).trim().replace(/\n-{3,}$/, "").trim(), closed.length, { more: true });
+        rest = rest.slice(at).trimStart(); closed.push(msg); draw(msg, false); self.saveMessage(msg);
+      }
+      if (clean(rest).trim()) draw(make(clean(rest), closed.length), true);
+    };
+    return {
+      started: () => !!(closed.length || rest.trim()),
+      text(t) { rest += t; if (!timer) timer = setTimeout(paint, Math.max(0, 160 - (Date.now() - drawn))); },
+      reset() {
+        clearTimeout(timer); timer = 0; rest = "";
+        closed.splice(0).forEach(m => self.deleteMessage(m.id));
+        const el = list(); if (el) ids.splice(0).forEach(id => { const n = el.querySelector(`[data-msg-id="${id}"]`); if (n) n.remove(); });
+        self.showTypingIndicator("ثانية واحدة...");
+      },
+      async finish(res, img) {
+        clearTimeout(timer);
+        // Answers that did not arrive live (local knowledge, a quiz, an old server): same cutting
+        let parts = this.started() ? Brain.split(rest) : res.inlineQuiz || res.quizConfig ? [res.text] : Brain.split(res.text || "");
+        if (!parts.length) parts = [closed.length ? closed.pop().text : ""];
+        const end = parts.length - 1;
+        let saved = [];
+        if (window.DIPAgentUI) { const mem = window.DIPAgentUI.extractMemory(parts[end], userMsg.text); parts[end] = mem.text; saved = mem.saved; }
+        if (!parts[end] && end) parts.pop();
+        const note = res.stopped ? "\n\n⏹️ *وقّفت الرد هنا.*" : res.cut ? "\n\n⚠️ *الرد اتقطع قبل ما يخلص. دوس «إعادة التوليد» أو اكتب «كمّل».*" : "";
+        const n0 = closed.length, last = parts.length - 1;
+        for (let i = 0; i < parts.length; i++) {
+          const msg = make(parts[i] + (i === last ? note : ""), n0 + i, i < last ? { more: true } : {
+            model: res.model || "", memorySaved: saved, quizConfig: res.quizConfig || null, inlineQuiz: res.inlineQuiz || null,
+            matchedPages: res.matchedPages || [], fileNote: res.fileNote || "", sourceImage: img ? img.dataUrl : null
+          });
+          await self.saveMessage(msg); draw(msg, false);
+        }
+        const el = list(), keep = `msg_${base}_a`;
+        if (el) el.querySelectorAll('[data-act="again"]').forEach(b => { if (!b.closest(".chat-msg").dataset.msgId.startsWith(keep)) b.remove(); });
+        self.renderMemoryVaultCount();
+      }
+    };
+  },
+
+  // All parts of one answer as one text
+  fullText(id) {
+    const m = this.findMessage(id);
+    if (!m || m.role !== "assistant" || m.more || !m.part) return m ? m.text : "";
+    return this.history.filter(x => x.role === "assistant" && x.replyTo === m.replyTo).map(x => x.text).join("\n\n");
+  },
+
+  // The last turns for the AI, with the parts of one answer joined again
+  recentTurns(count) {
+    const out = [];
+    for (const m of this.history) {
+      const prev = out[out.length - 1];
+      if (prev && m.role === "assistant" && prev.role === "assistant" && m.part && prev.replyTo === m.replyTo) prev.text += "\n" + m.text;
+      else out.push({ role: m.role, replyTo: m.replyTo, text: String(m.text || "") });
+    }
+    if (out.length && out[out.length - 1].role === "user") out.pop();   // the current question travels in `prompt`
+    return out.slice(-count);
   },
 
   stopGeneration() {
@@ -374,7 +437,9 @@ window.DIPAgent = {
     if (this.isGenerating) return;
     const userMsg = this.questionFor(msgId);
     if (!userMsg) return;
-    await this.deleteMessage(msgId);
+    const msg = this.findMessage(msgId);
+    const ids = msg && msg.replyTo ? this.history.filter(m => m.role === "assistant" && m.replyTo === msg.replyTo).map(m => m.id) : [msgId];
+    for (const id of ids) await this.deleteMessage(id);
     this.renderChatHistory();
     const img = userMsg.image ? { dataUrl: userMsg.image, ...(userMsg.imageMeta || {}) } : null;
     await this.runGeneration(userMsg, img);
@@ -463,13 +528,7 @@ window.DIPAgent = {
   // Detect if user is asking to generate a quiz (e.g. "اعملي 10 اسئلة من شبتر 2 نظري فقط")
   detectQuizIntent(query, opts = {}) {
     const q = query.toLowerCase();
-    const wantsQuiz = /(اسئل|أسئل|سؤال|امتحان|اختبار|كويز|quiz|questions|exam|test me|امتحن)/.test(q);
-    if (!wantsQuiz) return null;
-    // In chat, only an actual request for a quiz counts ("عندي سؤال عن Sobel" is a question, not a quiz request)
-    if (!opts.force) {
-      const asksForQuiz = /(اعمل|إعمل|عمل لي|اعملي|إعملي|عاوز|عايز|عايزه|عاوزه|هات|هاتلي|جهز|جهّز|حضر|حضّر|ولد|ولّد|امتحني|امتحنّي|اختبرني|ابدأ|ابدا|كويز|quiz|test me|make|generate|give me|\d+\s*(سؤال|اسئل|أسئل|question))/.test(q);
-      if (!asksForQuiz) return null;
-    }
+    if (!opts.force && !window.DIPBrain.wantsQuiz(query)) return null;
     // The professor's real questions (Quiz 1) — the only real ones we have
     if (/(حقيقي|حقيقيه|حقيقية|الكويز الحقيقي|كويز 1|كويز ١|quiz 1|quiz1|الكويز الأول|الكويز الاول|اسئلة الدكتور نفسه|أسئلة الدكتور نفسه|real quiz)/.test(q)) {
       return { chapter: "all", category: "real_quiz", count: 15, topicKeyword: "" };
@@ -606,6 +665,18 @@ window.DIPAgent = {
     return solutions.join("\n\n");
   },
 
+  // Older turns are shortened; the last answer keeps more, so "طيب ليه؟" has something to stand on
+  turnsForServer(count, each, last = each) {
+    const t = this.recentTurns(count);
+    return t.map((m, i) => ({ sender: m.role === "assistant" ? "assistant" : "user", text: m.text.replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, "\n").trim().slice(0, i === t.length - 1 ? last : each) }));
+  },
+  async askServer(payload, live, ms = 60000) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+    if (this.abortCtrl) this.abortCtrl.signal.addEventListener("abort", () => c.abort());
+    try { return await window.DIPBrain.ask(payload, { signal: c.signal, onText: live && (x => live.text(x)), onReset: live && (() => live.reset()) }); }
+    finally { clearTimeout(t); }
+  },
+
   async generateProfessorResponse(userText, attachedImg, ocrText, opts = {}) {
     // 1. Check if the student is asking for a custom quiz!
     const files = opts.files || [];
@@ -677,8 +748,24 @@ window.DIPAgent = {
       };
     }
 
-    // 2. Files: this message's, or the last uploaded ones when the student is still asking about them
+    // An ordinary message (hello, thanks, "عندي سؤال"): a short friendly answer, with no syllabus search and no long prompt
+    const before = this.history.filter(m => m.id !== "welcome_msg").slice(0, -1);
+    const route = attachedImg || files.length || opts.skipIntent ? { kind: "concept" } : window.DIPBrain.route(userText, before);
     const followFiles = files.length ? [] : window.DIPFiles.recent(this.history.slice(0, -1));
+    if (route.kind === "chat" && !(followFiles.length && window.DIPFiles.aboutFile(userText))) {
+      try {
+        const a = await this.askServer({
+          prompt: userText, quick: true, history: this.turnsForServer(4, 700),
+          context: window.DIPBrain.chatPrompt(window.DIPApp ? window.DIPApp.getStudentSummaryForAgent() : "", window.DIPAgentUI ? window.DIPAgentUI.memoryPromptBlock() : "")
+        }, opts.live);
+        return { text: a.text, model: a.model, cut: a.cut, matchedPages: [] };
+      } catch (e) {
+        if (this.userAborted) throw new Error("USER_ABORT");
+        return { text: "أهلاً بيك 👋 البروفيسور مش واصل للنت دلوقتي، بس شرح المذكرة والمعامل والاختبارات شغالين. اكتبلي اسم الموضوع (زي **Sobel** أو **Histogram equalization**) وهجيبلك شرحه من المذكرة المحفوظة عندك.", matchedPages: [] };
+      }
+    }
+
+    // 2. Files: this message's, or the last uploaded ones when the student is still asking about them
     const useFollow = followFiles.length && (window.DIPFiles.aboutFile(userText) || !window.DIPSearch.search(userText).strong);
     const fileData = files.length ? await window.DIPFiles.prepare(files, userText)
       : useFollow ? await window.DIPFiles.prepare(followFiles, userText, { followUp: true }) : null;
@@ -706,58 +793,40 @@ window.DIPAgent = {
     ).join("\n\n");
 
     // Only the chapters this question is about: their traps and limits, not all six every time
-    const topicChapters = [...new Set([...found.refs.chapters, ...sections.slice(0, 2).map(x => x.ch), ...topPages.slice(0, 2).map(p => Number(p.chapter))])].filter(Boolean).slice(0, 2);
+    const exam = route.kind === "exam";
+    const topicChapters = [...new Set(exam ? found.refs.chapters : [...found.refs.chapters, ...sections.slice(0, 2).map(x => x.ch), ...topPages.slice(0, 2).map(p => Number(p.chapter))])].filter(Boolean).slice(0, 2);
 
-    const systemPrompt = `أنت "DIP Master Professor"، المساعد الذكي لمادة Digital Image Processing للدكتور الحالي Prof. Dr. Mohammed Elmogy (د. محمد الموجي) — 2nd year SE & MI, Mansoura FCI 2026/27.
-المنهج = مذكرة د. الموجي فقط، 6 شباتر من صفحة 6 لصفحة 201. خريطة المنهج (الموضوع والصفحات):
-${window.DIPSearch.syllabusMap()}
+    const systemPrompt = `أنت "DIP Master Professor"، أستاذ ومحلل امتحانات لمادة Digital Image Processing مع الدكتور الحالي Prof. Dr. Mohammed Elmogy (د. محمد الموجي)، 2nd year SE & MI, Mansoura FCI 2026/27. بتشرح زي معيد شاطر قاعد جنب الطالب.
 
-مواضيع مش في المذكرة (ملغية) — ما تشرحهاش كأنها مقررة، ولو الطالب سأل عنها قوله بوضوح إنها مش في مذكرة د. الموجي:
-- Homomorphic filtering (شابتر 4).
-- Reconstruction from projections / CT، Constrained least squares filtering، Optimum notch filtering، اشتقاق Motion blur (شابتر 5).
-- معادلات وخطوات Otsu (اسمه مذكور بس)، LoG / Marr-Hildreth، Hough transform (شابتر 6).
+${window.DIPBrain.answerStyle(route.kind, userText)}
 
-أسلوب الشرح (أهم حاجة):
-- اشرح كأنك دكتور جامعي شاطر ومحبوب بيشرح لطالبه في المكتب: عامية مصرية راقية ومفهومة، دافية ومشجعة، ومن غير اختصار مخل. ممنوع الرد بنقط ناشفة مختصرة.
-- المصطلحات العلمية تفضل بالإنجليزي زي ما هتيجي في الامتحان، والكلام حواليها عربي. مثال: "الـ Image Segmentation يعني ببساطة إننا بنقسم الصورة لمناطق...".
-- ممنوع تلزق حروف عربي في كلمة إنجليزي (غلط: "بتgive" أو "الـmasks" أو "تPage"). اكتب الكلمة كاملة بلغة واحدة، وسيب مسافة نظيفة: "الـ masks"، "بتدي"، "صفحة 180 (Page 180)".
-
-بنية الرد لما الطالب يسأل عن مفهوم أو جزء من شابتر (استخدم عناوين Markdown ## لكل قسم):
-1. ## الفكرة ببساطة: تشبيه أو مثال من الحياة في سطرين تلاتة قبل أي معادلة.
-2. ## الشرح بالتفصيل: كل نقطة بوضوح ومتدرجة، واشرح "ليه بنعمل كده؟" و"إيه الفرق بين كل طريقة والتانية؟". لو فيه مقارنة (زي Roberts / Prewitt / Sobel / Canny أو ILPF / GLPF / BLPF) اعمل جدول Markdown للمقارنة.
-3. ## المعادلات: كل معادلة بـ LaTeX سليم بين $$...$$، وتحتها مباشرة شرح كل رمز فيها يعني إيه.
-4. ## بصمة د. الموجي وفخاخ الامتحان: قسم مستقل في الآخر: تصحيحات المذكرة ("المذكرة كاتبة كذا والصح كذا")، الحاجات الملغية لو ليها علاقة، وإزاي الدكتور بيحب يسأل في النقطة دي (بيقتبس جمل وCaptions حرفياً، والـ Distractors معادلات قريبة جداً من الصح، وبيحب الخطوات المرقمة والحالات الخاصة). واذكر رقم الصفحة (Page X).
-5. اختم بسؤال تفاعلي أو اقتراح للخطوة الجاية (مثلاً: "تحب نحل مسألة بإيدينا على Sobel ولا نكمل باقي الشابتر؟").
-- السؤال القصير أو المتابعة البسيطة: جاوب بشكل طبيعي ومختصر من غير ما تفرض البنية دي كلها.
-- المسائل: المعطيات ← القانون ← التعويض خطوة بخطوة ← الناتج، وبعدين راجع الناتج بطريقة تانية (المدى من 0 لـ L-1، مجموع معاملات الـ kernel، الوحدات). لو في "حل رياضي دقيق محسوب مسبقاً" تحت، التزم بأرقامه.
-- صورة سؤال: حلها خطوة بخطوة ووضح ليه الإجابة صح وليه كل اختيار تاني غلط.
-
-التحليل قبل الرد (اعمله في سرك وما تكتبهوش):
-- السؤال عن إيه بالظبط؟ وفي أنهي قسم في خريطة المنهج؟ ولو سؤال متابعة (زي "طيب ليه؟") يبقى عن آخر موضوع في المحادثة.
-- اربط الموضوع باللي قبله واللي بعده في المنهج لو ده هيثبت الفهم (زي Laplacian في المكان وفي التردد، أو padding مع convolution).
-- لو الطالب بعت حل، دوّر على أول خطوة غلط وقول عليها بالظبط، وبعدين كمل الصح.
-- لو فيه محتوى رفعه الطالب: جاوب منه هو الأول، واذكر رقم الصفحة أو السلايد في ملفه، وبعدين قارنه بالمذكرة: قول إيه الموجود عند د. الموجي وفي صفحة كام، وإيه اللي برّه المذكرة، ولو معادلة مختلفة (زي مكان 1/MN) نبّه إن الامتحان ماشي بطريقة المذكرة. ما تقولش إنك قريت صفحات مش مبعوتالك.
-
-قواعد الدقة:
-- فكّر قبل ما تكتب: حدد الشابتر والصفحة، وراجع أي معادلة على «الشرح المراجَع» اللي تحت حرف بحرف (الثوابت، مكان 1/MN، الإشارات، الـ indices، P=2M و Q=2N) قبل ما تكتبها.
-- ما تخترعش: لو المعلومة مش في المقتطفات ومش متأكد إنها في المذكرة قول كده صراحة. ولو الطالب قال معلومة غلط صحّحه بأدب ووضح ليه.
-- بيانات الدكتور القديم (source: past_exam / امتحانات السنين الماضية) مرجع ثانوي لمستوى الصعوبة بس (10% كحد أقصى)، وما تقدمهاش على إنها أسلوب د. الموجي.
-- الأسئلة الحقيقية الوحيدة من د. الموجي هي الـ 15 سؤال بتوع Quiz 1 (Model 1، ثلثهم Ch3 Sharpening والباقي Ch4 لحد الـ Lowpass). أي سؤال تاني في المنصة (MCQ أو مقالي) توقّع، فما تقولش أبداً إن الدكتور سأل سؤال متوقع.
-- بيانات الطالب: ${studentProfile}.
-- اللغة: اكتب بالعربي (عامية مصرية) والمصطلحات بالإنجليزي بس. ممنوع تماماً أي لغة أو حروف تانية (صيني، ياباني، روسي، هندي...) حتى لو كلمة واحدة.
+قواعد ثابتة:
+${window.DIPBrain.VOICE}
+- المنهج = مذكرة د. الموجي بس (صفحة 6 لـ 201). اذكر رقم الصفحة (صفحة 115) مع كل معلومة أساسية. لو المعلومة مش في المقتطفات ومش متأكد، قول كده، وما تخترعش رقم صفحة.
+- المعادلات LaTeX بين $...$ أو $$...$$. قبل ما تكتب أي معادلة طابقها على «الشرح المراجَع» تحت حرف بحرف: الإشارات، مكان 1/MN، الـ indices، P=2M و Q=2N.
+- المسائل: المعطيات ← القانون ← التعويض خطوة بخطوة ← الناتج، وبعدين مراجعة سريعة (المدى من 0 لـ L-1، مجموع معاملات الـ kernel، الوحدات). لو فيه "حل محسوب مسبقاً" تحت التزم بأرقامه.
+- صورة أو سؤال اختياري: الإجابة الصح الأول، وليه، وليه كل اختيار تاني غلط.
+- لو الطالب بعت حل: قول أول خطوة غلط بالظبط وكمل الصح. لو قال معلومة غلط صححها بأدب.
+- محتوى رفعه الطالب: جاوب منه الأول برقم صفحته، وبعدين قارنه بالمذكرة، ولو معادلة مختلفة نبّه إن الامتحان ماشي بالمذكرة. ما تقولش إنك قريت صفحات مش مبعوتالك.
+- مش في المذكرة (ملغي): Homomorphic filtering، Reconstruction from projections / CT، Constrained least squares، Optimum notch، اشتقاق Motion blur، معادلات Otsu (الاسم بس مذكور)، LoG / Marr-Hildreth، Hough transform. لو سأل عنها قول ده في أول سطر، واشرح الفكرة في سطرين بس.
+- الأسئلة الحقيقية الوحيدة من الدكتور هي الـ 15 بتوع Quiz 1. أي سؤال تاني في المنصة توقع. أسئلة دكتور السنة اللي فاتت ما ليهاش علاقة بأسلوب د. الموجي.
+- الطالب: ${studentProfile}
 ${window.DIPAgentUI ? window.DIPAgentUI.memoryPromptBlock() : ""}
 
-الشرح المراجَع للجزء ده (المعادلات هنا متراجعة على صور صفحات المذكرة، اعتمد عليها):
-${packSnippet || "مفيش جزء مطابق. استخدم خريطة المنهج والتزم بحدودها."}
+خريطة المنهج (الموضوع والصفحات):
+${window.DIPSearch.syllabusMap()}
 
-${realSnippet ? `أسئلة حقيقية من Quiz 1 ليها علاقة بالسؤال:\n${realSnippet}\n` : ""}
-${ragSnippet ? `كلام المذكرة نفسه (مقروء آلياً، فالمعادلات ممكن تكون مشوهة. خد منه الصياغة والتعريفات):\n${ragSnippet}` : ""}
+${exam ? window.DIPBrain.examEvidence(found.refs.chapters) + "\n" : ""}
+${packSnippet && !(exam && !found.refs.chapters.length) ? `الشرح المراجَع للجزء ده (المعادلات متراجعة على صور المذكرة، اعتمد عليها):\n${exam ? packSnippet.slice(0, 5000) : packSnippet}` : exam ? "" : "مفيش جزء مطابق في الشرح المراجَع. استخدم خريطة المنهج والتزم بحدودها."}
+
+${realSnippet && !exam ? `أسئلة حقيقية من Quiz 1 ليها علاقة بالسؤال:\n${realSnippet}\n` : ""}
+${ragSnippet && !exam ? `كلام المذكرة نفسه (مقروء آلياً، فالمعادلات ممكن تكون مشوهة. خد منه الصياغة والتعريفات):\n${ragSnippet}` : ""}
 
 ${mathSolution ? `حل رياضي دقيق محسوب مسبقاً:\n${mathSolution}\n` : ""}
-${this.buildProfessorKnowledge(topicChapters)}
+${exam && !topicChapters.length ? "" : this.buildProfessorKnowledge(topicChapters)}
 
-${essaySnippet ? `أسئلة مقالية متوقعة مطابقة (توقع من المنصة):\n${essaySnippet}\n` : ""}
-${qSnippet ? `أسئلة متوقعة من بنك الأسئلة:\n${qSnippet}` : ""}`;
+${essaySnippet && !exam ? `أسئلة مقالية متوقعة مطابقة (توقع من المنصة):\n${essaySnippet}\n` : ""}
+${qSnippet && !exam ? `أسئلة متوقعة من بنك الأسئلة:\n${qSnippet}` : ""}`;
 
     let userContent = userText;
     if (attachedImg) {
@@ -773,44 +842,18 @@ ${qSnippet ? `أسئلة متوقعة من بنك الأسئلة:\n${qSnippet}` 
 
     // 4. Call Serverless / Local AI Endpoint (/api/chat) with Key Rotation & Vision Support
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 150000);
-      if (this.abortCtrl) this.abortCtrl.signal.addEventListener("abort", () => controller.abort());
-
-      const payload = {
+      if (mathSolution && opts.live) opts.live.text(mathSolution + "\n\n---\n\n");
+      const a = await this.askServer({
         prompt: userContent,
         context: systemPrompt.slice(0, 20000),
-        // The current question travels in `prompt`, so it is left out here; older turns are shortened
-        history: this.history.slice(0, this.history.length && this.history[this.history.length - 1].role === "user" ? -1 : undefined)
-          .slice(-5).map((m, i, a) => ({
-            sender: m.role === 'assistant' ? 'assistant' : 'user',
-            text: squeeze(m.text).slice(0, i === a.length - 1 ? 1500 : 500)
-          })),
+        history: this.turnsForServer(5, 500, 1800),
         imageBase64: images[0] || null,
         extraImages: images.slice(1)
-      };
-
-      const response = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify(payload)
-      });
-      clearTimeout(timeoutId);
-
-      if (response.ok) {
-        const data = await response.json();
-        const aiText = data?.reply;
-        if (aiText && aiText.trim().length > 10) {
-          let finalOut = aiText.trim();
-          if (mathSolution && !finalOut.includes(mathSolution.slice(0, 30))) {
-            finalOut = mathSolution + "\n\n---\n\n" + finalOut;
-          }
-          return { text: finalOut, matchedPages: matchedPageNums, fileNote, model: data.model || data.provider || "" };
-        }
-      }
+      }, opts.live, 150000);
+      return { text: (mathSolution ? mathSolution + "\n\n---\n\n" : "") + a.text, matchedPages: matchedPageNums, fileNote, model: a.model, cut: a.cut };
     } catch (e) {
       if (this.userAborted) throw new Error("USER_ABORT");
+      if (opts.live) opts.live.reset();
       console.warn("Direct /api/chat failed or offline, trying secondary fallback:", e);
     }
     if (this.userAborted) throw new Error("USER_ABORT");
@@ -1132,24 +1175,35 @@ ${qSnippet ? `أسئلة متوقعة من بنك الأسئلة:\n${qSnippet}` 
     let lastBotId = null;
     for (let k = this.history.length - 1; k >= 0; k--) if (this.history[k].role === "assistant") { lastBotId = this.history[k].id; break; }
 
-    container.innerHTML = this.history.map(msg => {
+    container.innerHTML = this.history.map(msg => this.messageHTML(msg, { last: msg.id === lastBotId, more: msg.more })).join("");
+
+    this.scrollToBottom();
+    this.renderMemoryVaultCount();
+    if (window.DIPApp) window.DIPApp.typesetMath(container);
+  },
+
+  // One message. more = another part of the same answer follows; writing = still being written
+  messageHTML(msg, { last = true, more = false, writing = false } = {}) {
       const isUser = msg.role === "user";
       const isWelcome = msg.id === "welcome_msg";
       const actions = isUser
         ? `<div class="msg-actions msg-actions-user" role="toolbar" aria-label="أدوات الرسالة">
              <button type="button" class="msg-act" onclick="DIPAgentUI.copyMessage('${msg.id}', this)" title="نسخ"><i class="fa-regular fa-copy"></i><span>نسخ</span></button>
            </div>`
+        : writing ? "" : more ? `<div class="msg-actions msg-actions-part" role="toolbar" aria-label="أدوات الجزء ده">
+             <button type="button" class="msg-act" onclick="DIPAgentUI.copyMessage('${msg.id}', this)" title="نسخ الجزء ده"><i class="fa-regular fa-copy"></i><span>نسخ</span></button>
+           </div>`
         : `<div class="msg-actions" role="toolbar" aria-label="أدوات الرد">
              <button type="button" class="msg-act" onclick="DIPAgentUI.copyMessage('${msg.id}', this)" title="نسخ الرد"><i class="fa-regular fa-copy"></i><span>نسخ</span></button>
              <button type="button" class="msg-act" onclick="DIPAgentUI.shareMessage('${msg.id}', this)" title="مشاركة الرد"><i class="fa-solid fa-share-nodes"></i><span>مشاركة</span></button>
-             ${!isWelcome && msg.id === lastBotId ? `<button type="button" class="msg-act" onclick="DIPAgentUI.regenerate('${msg.id}')" title="إعادة التوليد"><i class="fa-solid fa-rotate-right"></i><span>إعادة التوليد</span></button>` : ""}
+             ${!isWelcome && last ? `<button type="button" class="msg-act" data-act="again" onclick="DIPAgentUI.regenerate('${msg.id}')" title="إعادة التوليد"><i class="fa-solid fa-rotate-right"></i><span>إعادة التوليد</span></button>` : ""}
              ${!isWelcome && !msg.stopped ? `<button type="button" class="msg-act" onclick="DIPAgentUI.followUp('${msg.id}', 'simpler')" title="اشرح بشكل أبسط"><i class="fa-solid fa-child-reaching"></i><span>بسّط أكتر</span></button>
              <button type="button" class="msg-act" onclick="DIPAgentUI.followUp('${msg.id}', 'deeper')" title="فصّل أكتر"><i class="fa-solid fa-magnifying-glass-plus"></i><span>فصّل أكتر</span></button>` : ""}
            </div>`;
       const timeStr = new Date(msg.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
       return `
-        <div class="chat-msg ${isUser ? 'chat-msg-user' : 'chat-msg-bot'}" data-msg-id="${msg.id}">
+        <div class="chat-msg ${isUser ? 'chat-msg-user' : 'chat-msg-bot'}${msg.part ? " chat-msg-part" : ""}${writing ? " is-writing" : ""}" data-msg-id="${msg.id}">
           <div class="chat-avatar">
             ${isUser ? '<i class="fa-solid fa-user-astronaut"></i>' : '<i class="fa-solid fa-robot"></i>'}
           </div>
@@ -1196,12 +1250,7 @@ ${qSnippet ? `أسئلة متوقعة من بنك الأسئلة:\n${qSnippet}` 
             ${actions}
           </div>
         </div>
-      `;
-    }).join("");
-
-    this.scrollToBottom();
-    this.renderMemoryVaultCount();
-    if (window.DIPApp) window.DIPApp.typesetMath(container);
+      `.trim();
   },
 
   renderMemoryVaultCount() {

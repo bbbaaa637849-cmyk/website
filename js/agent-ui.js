@@ -425,7 +425,8 @@
     },
 
     // ---------- message actions ----------
-    msg(id) { return agent() ? agent().findMessage(id) : null; },
+    // The last part of a long answer stands for the whole answer (copy, share, save)
+    msg(id) { const m = agent() ? agent().findMessage(id) : null; return m && m.part && !m.more ? { ...m, text: agent().fullText(id) } : m; },
 
     async copyMessage(id, btn) {
       const m = this.msg(id);
@@ -788,5 +789,5 @@
   };
 
   window.DIPAgentUI = UI;
-  window.addEventListener("DOMContentLoaded", () => setTimeout(() => UI.init(), 0));
+  if (window.DIPReady) UI.init(); else window.addEventListener("dip-ready", () => UI.init());
 })();

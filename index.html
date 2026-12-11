@@ -18,7 +18,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
 
   <!-- FontAwesome Icons -->
-  <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="vendor/icons/icons.css">
 
   <!-- KaTeX for Textbook Mathematical Formulas -->
   <!-- Served from the site itself (works offline, no CDN round-trips on weak networks) -->
@@ -358,32 +358,13 @@
   </div>
 
   <!-- ==================== SCRIPTS ==================== -->
+  <!-- First screen only. js/boot.js shows it, then loads the rest in this order. -->
   <script src="js/offline.js"></script>
-  <script src="js/data-textbook-rag.js"></script>
-  <script src="js/data-textbook-rag-ch456.js"></script>
   <script src="js/data-chapters.js"></script>
-  <script src="js/data-questions.js"></script>
-  <script src="js/data-quiz1-real.js"></script>
-  <script src="js/data-questions-ch456.js"></script>
-  <script src="js/data-essays.js"></script>
-  <script src="js/data-essays-ch123.js"></script>
-  <script src="js/labs.js"></script>
-  <script src="js/data-course-pack.js"></script>
-  <script src="js/syllabus-search.js"></script>
-  <script src="js/agent-files.js"></script>
-  <script src="js/agent.js"></script>
-  <script src="js/arena.js"></script>
   <script src="js/app.js"></script>
   <script src="js/mobile-ux.js"></script>
   <script src="js/data-themes.js"></script>
   <script src="js/themes.js"></script>
-  <script src="js/agent-ui.js"></script>
-  <script src="js/print.js"></script>
-  <script src="js/exam-plus.js"></script>
-  <script src="js/materials.js"></script>
-  <script src="js/video-player.js"></script>
-  <script src="js/app-tab.js"></script>
-  <script src="js/labs-456.js"></script>
-  <script src="js/study-tools.js"></script>
+  <script src="js/boot.js" data-rest="data-textbook-rag data-textbook-rag-ch456 data-questions data-quiz1-real data-questions-ch456 data-essays data-essays-ch123 labs data-course-pack syllabus-search agent-brain agent-files agent arena agent-ui print exam-plus materials video-player app-tab labs-456 study-tools"></script>
 </body>
 </html>

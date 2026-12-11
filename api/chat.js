@@ -100,7 +100,7 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
 
-  const { prompt, history = [], imageBase64, extraImages, context } = req.body || {};
+  const { prompt, history = [], imageBase64, extraImages, context, stream, quick } = req.body || {};
   // data: URLs of pictures only (never a link the server or a provider would have to fetch)
   const images = [imageBase64, ...(Array.isArray(extraImages) ? extraImages : [])]
     .filter(x => typeof x === 'string' && x).map(x => (x.startsWith('data:') ? x : `data:image/jpeg;base64,${x}`))
@@ -108,6 +108,7 @@ export default async function handler(req, res) {
   if (!prompt && !images.length) return res.status(400).json({ error: 'Missing prompt or image' });
 
   const systemPrompt = buildSystemPrompt(context);
+  if (stream && typeof res.write === 'function') return streamReply(req, res, { prompt, history, images, systemPrompt, quick: !!quick });
   const started = Date.now();
   const timeLeft = () => TOTAL_DEADLINE_MS - (Date.now() - started);
   const tried = [];
@@ -182,6 +183,154 @@ export default async function handler(req, res) {
   if (lastResort) return res.status(200).json(lastResort);
   console.warn('All AI providers failed:', tried.join(' | '));
   return res.status(503).json({ error: 'All AI keys/models exhausted or failed', fallbackLocal: true, tried: tried.length });
+}
+
+// ---- Live answers: the text goes to the student while the model writes it ----
+// Server-sent events, one JSON per event: {t:"text"} | {reset:true} (a bad start is thrown away) | {done:true, model} | {error:true}
+const FIRST_WORD_MS = 14000;     // a model that has not said a word by then is dropped
+const HEDGE_MS = 3500;
+const SILENCE_MS = 20000;        // and a model that goes silent in the middle is continued by the next one
+// The rest grows while a model keeps failing: 5, 10, 20, 40 minutes
+const failures = new Map();
+const rest = id => { const n = (failures.get(id) || 0) + 1; failures.set(id, n); coolingUntil.set(id, Date.now() + COOLDOWN_MS * 2 ** Math.min(n - 1, 3)); };
+const noThinkingOption = new Set();   // Gemini models that refuse thinkingConfig
+
+async function streamReply(req, res, { prompt, history, images, systemPrompt, quick }) {
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.statusCode = 200;
+  if (res.flushHeaders) res.flushHeaders();
+  const send = o => { if (!res.writableEnded && !res.destroyed) res.write(`data: ${JSON.stringify(o)}\n\n`); };
+  let gone = false;
+  const open = new Set();   // calls in progress
+  res.on('close', () => { gone = true; open.forEach(c => c.abort()); });
+  const ping = setInterval(() => { if (!res.writableEnded && !res.destroyed) res.write(': wait\n\n'); }, 10000);
+
+  const started = Date.now(), timeLeft = () => TOTAL_DEADLINE_MS - (Date.now() - started);
+  const tried = [], badKeys = new Set();
+  let all = '', by = '';
+  // Short chat turns go to the light models first: they answer in about a second
+  const gem = restingLast(GEMINI_MODELS, m => m), lite = m => /lite/.test(m);
+  const gemini = quick ? [...gem.filter(lite), ...gem.filter(m => !lite(m))] : gem;
+  const plan = [
+    ...gemini.map(id => ({ id, kind: 'gemini', keys: GEMINI_KEYS, at: () => currentGeminiIndex, used: k => { currentGeminiIndex = (k + 1) % GEMINI_KEYS.length; } })),
+    ...restingLast(OPENROUTER_MODELS, m => m.id).filter(m => !images.length || m.vision).map(m => ({ id: m.id, reasoning: m.reasoning, kind: 'openrouter', keys: OPENROUTER_KEYS, at: () => currentORIndex, used: k => { currentORIndex = (k + 1) % OPENROUTER_KEYS.length; } }))
+  ];
+  // One model at a time, but a model that has not spoken after HEDGE_MS gets company: the next one starts beside it,
+  // and the first to say a word writes the answer while the other is stopped.
+  let finished = false, writer = null, next = 0;
+  const tryModel = async m => {
+    for (let i = 0; i < m.keys.length; i++) {
+      const k = (m.at() + i) % m.keys.length, tag = `${m.kind}#${k}`;
+      if (gone || (writer && writer !== m) || timeLeft() < 4000) return;
+      if (badKeys.has(tag)) continue;
+      const ctrl = new AbortController(); ctrl.model = m; open.add(ctrl);
+      try {
+        for (let round = 0; round < 3; round++) {
+          const c = round ? new AbortController() : ctrl; if (round) { c.model = m; open.add(c); }
+          const before = all.length;
+          const stop = await readModel(m, m.keys[k], { prompt, history, images, systemPrompt, soFar: all, quick, ctrl: c, timeLeft }, text => {
+            if (writer && writer !== m) return c.abort();
+            if (!writer) { writer = m; open.forEach(o => { if (o.model !== m) o.abort(); }); }
+            all += text;
+            if (foreignCount(all) > 3) throw Object.assign(new Error('foreign-script'), { foreign: true });
+            send({ t: text });
+          });
+          open.delete(c);
+          if (writer && writer !== m) return;
+          by = m.id;
+          if (!/^(MAX_TOKENS|length)$/.test(stop || '') || all.length === before || timeLeft() < 6000) break;
+        }
+        if (!all.trim()) throw httpError(502, 'empty');
+        m.used(k); finished = true; failures.delete(m.id);
+        return;
+      } catch (err) {
+        open.delete(ctrl);
+        if (gone || (writer && writer !== m)) return;
+        tried.push(`${m.kind}/${m.id}#${k}: ${err.foreign ? 'foreign-script' : err.status || err.reason || 'timeout'}`);
+        if (writer === m) writer = null;
+        if (err.foreign) { all = ''; send({ reset: true }); return; }
+        if ([401, 402].includes(err.status) || (err.status === 400 && /api key/i.test(err.message))) { badKeys.add(tag); continue; }
+        if (!err.status || err.status === 503) rest(m.id);
+        if (err.status !== 429) return;   // 429: this key is busy, the next key may not be
+      }
+    }
+  };
+  const running = new Set();
+  while (!finished && !gone && (running.size || next < plan.length) && timeLeft() > 4000) {
+    if (next < plan.length && !writer && running.size < 3) {
+      const job = tryModel(plan[next++]).finally(() => running.delete(job));
+      running.add(job);
+    }
+    let t;
+    await Promise.race([...running, ...(writer || running.size > 2 || next >= plan.length ? [] : [new Promise(r => { t = setTimeout(r, HEDGE_MS); })])]);
+    clearTimeout(t);
+  }
+  open.forEach(c => c.abort());
+  clearInterval(ping);
+  if (tried.length) console.warn('AI stream, failed first:', tried.join(' | '));
+  if (!gone) {
+    send(all.trim() ? { done: true, model: by, cut: !finished } : { error: true });
+    res.end();
+  }
+}
+
+// One call to one model. Gives every piece of text to onText and returns the finish reason.
+async function readModel(m, key, { prompt, history, images, systemPrompt, soFar, quick, ctrl, timeLeft }, onText) {
+  const past = trimHistory(history);
+  let url, headers, body;
+  if (m.kind === 'gemini') {
+    url = `https://generativelanguage.googleapis.com/v1beta/models/${m.id}:streamGenerateContent?alt=sse`;
+    headers = { 'x-goog-api-key': key };
+    const contents = [];
+    for (const h of past) if (contents.length || h.user) contents.push({ role: h.user ? 'user' : 'model', parts: [{ text: h.text }] });
+    contents.push({ role: 'user', parts: [...(prompt ? [{ text: prompt }] : []), ...images.map(u => ({ inlineData: { mimeType: u.slice(5, u.indexOf(';')), data: u.slice(u.indexOf(',') + 1) } }))] });
+    if (soFar) contents.push({ role: 'model', parts: [{ text: soFar }] }, { role: 'user', parts: [{ text: CONTINUE_PROMPT }] });
+    body = { systemInstruction: { parts: [{ text: systemPrompt }] }, contents,
+      generationConfig: { temperature: 0.3, maxOutputTokens: quick ? 2048 : 16384, ...(noThinkingOption.has(m.id) ? {} : { thinkingConfig: { thinkingLevel: 'low' } }) } };
+  } else {
+    url = 'https://openrouter.ai/api/v1/chat/completions';
+    headers = { Authorization: `Bearer ${key}`, 'HTTP-Referer': 'https://dip-exam-hub.local', 'X-Title': 'DIP Master Hub' };
+    const messages = [{ role: 'system', content: systemPrompt }, ...past.map(h => ({ role: h.user ? 'user' : 'assistant', content: h.text }))];
+    messages.push({ role: 'user', content: images.length ? [...(prompt ? [{ type: 'text', text: prompt }] : []), ...images.map(u => ({ type: 'image_url', image_url: { url: u } }))] : prompt });
+    if (soFar) messages.push({ role: 'assistant', content: soFar }, { role: 'user', content: CONTINUE_PROMPT });
+    body = { model: m.id, messages, temperature: 0.3, max_tokens: quick ? 2048 : 8192, stream: true, ...(m.reasoning ? { reasoning: m.reasoning } : {}) };
+  }
+  let timer, reason = '';
+  const wait = (ms, why) => { clearTimeout(timer); timer = setTimeout(() => { reason = why; ctrl.abort(); }, Math.max(1000, Math.min(ms, timeLeft()))); };
+  try {
+    wait(FIRST_WORD_MS * (images.length ? 2 : 1), 'slow start');
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body), signal: ctrl.signal });
+    if (!r.ok) {
+      const text = await r.text();
+      if (r.status === 400 && /thinking/i.test(text) && !noThinkingOption.has(m.id)) {
+        noThinkingOption.add(m.id); clearTimeout(timer);
+        return await readModel(m, key, { prompt, history, images, systemPrompt, soFar, quick, ctrl, timeLeft }, onText);
+      }
+      throw httpError(r.status, text);
+    }
+    const dec = new TextDecoder();
+    let buf = '', stop = '';
+    for await (const chunk of r.body) {
+      buf += dec.decode(chunk, { stream: true });
+      let at;
+      while ((at = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, at).trim(); buf = buf.slice(at + 1);
+        if (!line.startsWith('data:') || line === 'data: [DONE]') continue;
+        let j; try { j = JSON.parse(line.slice(5)); } catch { continue; }
+        if (j.error) throw httpError(Number(j.error.code) || 502, j.error.message || '');
+        const c = m.kind === 'gemini' ? j.candidates?.[0] : j.choices?.[0];
+        const text = m.kind === 'gemini' ? (c?.content?.parts || []).filter(x => x.text && !x.thought).map(x => x.text).join('') : c?.delta?.content || '';
+        stop = c?.finishReason || c?.finish_reason || stop;
+        if (text) { onText(text); wait(SILENCE_MS, 'went silent'); }
+      }
+    }
+    return stop;
+  } catch (e) {
+    if (reason) e.reason = reason;
+    throw e;
+  } finally { clearTimeout(timer); ctrl.abort(); }
 }
 
 async function fetchWithTimeout(url, options, ms = PER_CALL_TIMEOUT_MS) {

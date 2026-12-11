@@ -27,16 +27,20 @@ window.DIPApp = {
   essaySheetOpen: false,
   includeOldArchive: false,
 
-  init() {
+  // The first screen (js/boot.js): needs only data-chapters.js
+  initFirst() {
     this.initStudentIdentity();
     if (!Array.isArray(this.student.essaysReviewed)) this.student.essaysReviewed = [];
     try { this.includeOldArchive = localStorage.getItem("dip_include_old_archive") === "1"; } catch (e) {}
     this.applyTheme();
     this.renderHeaderIdentity();
     this.renderStudyHub();
-    this.renderExamCenter();
-    this.renderEssaysHub();
-    this.renderDashboard();
+  },
+  // Everything else, once its files are here. moved: the student already started reading, so the study tab is left alone
+  initRest(moved) {
+    const s = this.student || {};
+    if (!moved || (s.masteredSections || []).length || Object.keys(s.answeredQuestions || {}).length) this.renderStudyHub();
+    this.renderExamCenter();   // the essays and progress tabs are drawn when they are opened (switchTab)
 
     if (window.DIPLabs) window.DIPLabs.init();
     if (window.DIPAgent) window.DIPAgent.init();
@@ -743,7 +747,7 @@ window.DIPApp = {
           ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code", "option"]
         });
       } catch (e) {}
-    } else if (attempt < 40) {
+    } else if (attempt < 400) {
       setTimeout(() => this.typesetMath(el, attempt + 1), 150);
     }
   },
@@ -1980,6 +1984,4 @@ window.DIPApp = {
   }
 };
 
-window.addEventListener("DOMContentLoaded", () => {
-  window.DIPApp.init();
-});
+

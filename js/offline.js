@@ -33,8 +33,15 @@
     // ---- 1. service worker ----
     register() {
       if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
+      let touched = false;
+      for (const n of ["pointerdown", "keydown"]) addEventListener(n, () => { touched = true; }, { once: true, capture: true });
       navigator.serviceWorker.register("sw.js").then(reg => {
         this.swReg = reg;
+        // A version that finished downloading on the last visit goes in now, before the student starts anything
+        if (reg.waiting && navigator.serviceWorker.controller && !touched && !sessionStorage.getItem("dip_auto_update")) {
+          sessionStorage.setItem("dip_auto_update", "1"); this._wantReload = true; reg.waiting.postMessage({ type: "SKIP_WAITING" });
+        } else if (reg.waiting && navigator.serviceWorker.controller) this.showUpdateBar();
+        navigator.serviceWorker.ready.then(r => setTimeout(() => r.active && r.active.postMessage({ type: "HEAL" }), 4000));
         reg.addEventListener("updatefound", () => {
           const nw = reg.installing;
           nw && nw.addEventListener("statechange", () => {
