@@ -7,12 +7,19 @@
   const android = /Android/.test(ua);
   const inApp = /FBAN|FBAV|Instagram|Telegram|WhatsApp|; wv\)/i.test(ua);   // browsers inside chat apps cannot install
   const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  // Once installed, the header's install button goes (css: .app-installed). The mark is kept without the "dip_" prefix, so a
+  // backup moved to another phone does not hide the button there. An iPhone does not tell Safari that the app exists.
+  const MARK = "hub_app_installed";
+  const mark = on => { try { on ? localStorage.setItem(MARK, "1") : localStorage.removeItem(MARK); } catch (e) {} show(); };
+  const marked = () => { try { return localStorage.getItem(MARK) === "1"; } catch (e) { return false; } };
+  const show = () => document.body.classList.toggle("app-installed", installed() || marked());
+  show();
   let prompt = null;
-  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt = e; A.refresh(); });
-  window.addEventListener("appinstalled", () => { prompt = null; A.justInstalled = true; A.refresh(); });
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt = e; mark(false); A.refresh(); });   // the browser offers it only when it is not installed
+  window.addEventListener("appinstalled", () => { prompt = null; mark(true); A.refresh(); });
 
   const A = window.DIPAppTab = {
-    justInstalled: false, busy: false,
+    busy: false,
     refresh() { if (window.DIPApp && DIPApp.currentTab === "app" && !this.busy) this.render(); },
     async install() {
       if (!prompt) return;
@@ -43,9 +50,9 @@
       root.innerHTML = `
         <div class="glass-card mat-hero">
           <span class="badge badge-indigo"><i class="fa-solid fa-mobile-screen-button"></i> التطبيق</span>
-          <h2>المنصة تطبيق على موبايلك، وتذاكر من غير نت</h2>
+          <h2>${isApp || marked() ? "التحميلات والمذاكرة من غير نت" : "المنصة تطبيق على موبايلك، وتذاكر من غير نت"}</h2>
           ${isApp ? `<p class="app-done">✅ إنت فاتح التطبيق دلوقتي. حمّل تحت اللي هتحتاجه من غير نت.</p>`
-            : this.justInstalled ? `<p class="app-done">✅ التطبيق اتثبت. افتحه من الأيقونة اللي على الشاشة.</p>`
+            : marked() ? `<p class="app-done">✅ التطبيق اتثبت. افتحه من الأيقونة اللي على الشاشة.</p>`
             : `${inApp ? `<p class="alert-warning-mini">إنت فاتح من متصفح جوه تطبيق تاني، وده مش بيعرف يثبّت. افتح الرابط في ${iOS ? "Safari" : "Chrome"}.</p>` : ""}
                ${prompt ? `<button type="button" class="btn-primary app-install" onclick="DIPAppTab.install()"><i class="fa-solid fa-download"></i> ثبّت التطبيق</button>` : `<p class="text-muted">اتبع الخطوات دي عشان تثبته:</p>`}
                ${this.steps()}`}
