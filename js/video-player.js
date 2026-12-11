@@ -241,6 +241,7 @@
 
     // ---- player ----
     async open(id, t) {
+      if (!this.list.length) await this.ready;   // tapped before the list arrived
       const v = this.byId(id); if (!v) return;
       const turn = ++opened, mine = () => turn === opened && box.open;
       show(v.title, waiting("بنجهز الفيديو..."), null); parts(v, null, true);
