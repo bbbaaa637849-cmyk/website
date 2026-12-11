@@ -3,14 +3,14 @@
    - Notes page images, lecture PDFs and fonts are cached the first time they're opened (or via "save for offline").
    - /api/* (AI chat, arena) always goes to the network; it is never cached.
    Bump VERSION on every deploy that changes shell files. Student data (localStorage/IndexedDB) is never touched. */
-const VERSION = "2026-12-11b";
+const VERSION = "2026-12-11c";
 const SHELL = "dip-shell-" + VERSION;
 const RUNTIME = "dip-runtime-v1"; // long-lived: page images, PDFs, fonts (not wiped on updates)
 
 const SHELL_FILES = [
   "./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png",
   "css/styles.css", "css/mobile.css", "css/themes.css", "css/themes-plus.css", "css/agent-chat.css", "css/plus.css", "css/labs-456.css", "css/study-tools.css",
-  "js/boot.js", "js/offline.js", "js/data-textbook-rag.js", "js/data-textbook-rag-ch456.js", "js/data-chapters.js",
+  "js/boot.js", "js/focus-view.js", "js/contact.js", "js/offline.js", "js/data-textbook-rag.js", "js/data-textbook-rag-ch456.js", "js/data-chapters.js",
   "js/data-questions.js", "js/data-quiz1-real.js", "js/data-questions-ch456.js", "js/data-essays.js",
   "js/data-essays-ch123.js", "js/labs.js", "js/data-course-pack.js", "js/syllabus-search.js", "js/agent-brain.js", "js/agent-files.js", "js/agent.js", "js/arena.js", "js/app.js", "js/mobile-ux.js",
   "js/data-themes.js", "js/themes.js", "js/agent-ui.js", "js/print.js", "js/exam-plus.js", "js/materials.js", "js/video-player.js", "js/app-tab.js", "js/labs-456.js", "js/study-tools.js",
@@ -171,4 +171,10 @@ self.addEventListener("fetch", event => {
     return event.respondWith(shellFile(req));
   }
   if (isFont(url) || isCdn(url)) return event.respondWith(cacheFirst(req, RUNTIME, !isFont(url)));
+});
+
+// Tap on "new message" (js/contact.js): bring the open site forward, or open it
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(l => l[0] ? l[0].focus() : self.clients.openWindow("/")));
 });

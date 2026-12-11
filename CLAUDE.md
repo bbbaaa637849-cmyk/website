@@ -89,6 +89,10 @@ The notes are scanned images with no text layer. OCR text is fine for prose; equ
   - Videos: `materials/vidhead/<youtube id>.vhd.gz` + `head` in the manifest, made by `python tools/video_heads.py "<folder of the mp4 files>"`: an index placed before the Drive file so it starts and seeks at once. Run it again if a Drive file is replaced. A cut in the middle retries from the same second.
   - Chat: `js/agent-brain.js` (`DIPBrain`) decides chat / exam / follow / concept / quiz (`wantsQuiz`), holds the writing rules per kind, reads the live answer and cuts long ones into several messages (`part`, `more`, same `replyTo`; `DIPAgent.fullText` joins them). `/api/chat` with `stream:true` sends server-sent events; `quick:true` = short chat turn, light models first. A model silent for 3.5 s gets a second one beside it (`HEDGE_MS`). Without `stream` the endpoint answers one JSON as before.
 
+- Full screen + admin messages (2026-12-11):
+  - `js/focus-view.js` (`DIPFocus`) adds a full-screen button to every `.katex-display` and table, also ones drawn later (MutationObserver). Labs and anything pressable are skipped.
+  - `js/contact.js` (`DIPContact`): "تواصل مع الأدمن" card in the dashboard tab. `POST/GET /api/contact` with the device's random box key in `x-box` (only its hash is stored); owner routes `/api/contact/admin|reply|seen` need `RECALL_ADMIN_KEY` in `x-admin-key`. The profile name only decides whether the login field is shown, never access. Saved in `DATA_DIR/contact.json` + `.bak`. The admin key lives in localStorage `hub_admin_key`: keep it without the `dip_` prefix so it stays out of exported backups. Notifications work only while the site is open.
+
 ## 5. Status
 - Ch1–6 all in the site. Essays for Ch4–6 in the Essays tab; predicted_essays_ch4/5/6.md remain the source of truth for that data.
 - Ch4–6 MCQs done (2026-12-10). Lecture slides are a secondary teaching aid; the notes stay the primary source.

@@ -235,6 +235,83 @@ function isAdmin(req) {
   const h = s => crypto.createHash('sha256').update(String(s)).digest();
   return crypto.timingSafeEqual(h(req.headers['x-admin-key'] || ''), h(encodeURIComponent(process.env.RECALL_ADMIN_KEY.trim())));
 }
+// Returns [code, message] when the caller is not the owner, else null
+function adminRefusal(req) {
+  if (!process.env.RECALL_ADMIN_KEY || process.env.RECALL_ADMIN_KEY.length < 8) return [503, 'لسه مفيش مفتاح مراجعة. ضيف RECALL_ADMIN_KEY (8 حروف على الأقل) في Railway.'];
+  if (tooMany('admin', req, 10, false)) return [429, 'محاولات غلط كتير. جرب بعد ساعة.'];
+  if (!isAdmin(req)) { tooMany('admin', req, 10); return [401, 'المفتاح غلط.']; }
+  return null;
+}
+const plainText = v => (typeof v === 'string' ? v : '').replace(/<\/?[a-z][^>]*>/gi, ' ').replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').trim();
+
+// ---- Messages to the admin ----
+// A student's device makes a random box key. Only its hash is stored, and only that key reads the box.
+// The profile name sent with a message is a label, never proof of who wrote it.
+const CONTACT_FILE = path.join(DATA_DIR, 'contact.json');
+const CONTACT_MAX = 5000;
+const CONTACT_TOPICS = ['general', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'exam', 'video', 'ai', 'site', 'idea'];
+let contactItems = [];
+let contactReady = true;
+for (const f of [CONTACT_FILE, CONTACT_FILE + '.bak']) {
+  if (!fs.existsSync(f)) continue;
+  try { const a = JSON.parse(fs.readFileSync(f, 'utf8')); if (Array.isArray(a)) { contactItems = a; contactReady = true; break; } } catch { /* try the backup */ }
+  contactReady = false;   // never overwrite a file that cannot be read
+  console.error('contact file unreadable:', f);
+}
+function saveContact(items) {
+  const tmp = CONTACT_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(items));
+  if (fs.existsSync(CONTACT_FILE)) fs.copyFileSync(CONTACT_FILE, CONTACT_FILE + '.bak');
+  fs.renameSync(tmp, CONTACT_FILE);
+  contactItems = items;
+}
+async function handleContact(req, res, action) {
+  res.setHeader('Cache-Control', 'no-store');
+  const fail = (code, error) => sendJson(res, code, { error });
+  const post = req.method === 'POST';
+  if (!post && req.method !== 'GET') return fail(405, 'Method not allowed');
+  const owner = action !== '';
+  if (owner) { const no = adminRefusal(req); if (no) return fail(...no); }
+  let b = {};
+  if (post) {
+    try { b = JSON.parse(await readBody(req, 250000)); if (!b || typeof b !== 'object') throw new Error('bad'); }
+    catch (e) { return fail(e.status === 413 ? 413 : 400, 'الرسالة مش مفهومة. جرب تاني.'); }
+  }
+  const save = items => { if (!contactReady) return false; try { saveContact(items); return true; } catch (e) { console.error('contact save failed:', e.message); return false; } };
+  const NOT_SAVED = 'ما اتحفظش. جرب تاني بعد شوية.';
+  const show = ({ box, ...x }) => x;   // the box hash never leaves the server
+
+  if (owner) {
+    if (action === 'admin' && !post) return sendJson(res, 200, contactItems.map(show));
+    if (action === 'seen' && post) {
+      const ids = new Set(Array.isArray(b.ids) ? b.ids : []);
+      return save(contactItems.map(x => ids.has(x.id) ? { ...x, seen: true } : x)) ? sendJson(res, 200, { ok: true }) : fail(503, NOT_SAVED);
+    }
+    if (action === 'reply' && post) {
+      const text = plainText(b.text), old = contactItems.find(x => x.id === b.id);
+      if (!old) return fail(404, 'الرسالة مش موجودة.');
+      if (!text || text.length > 2000) return fail(400, 'الرد لازم يكون من حرف لـ 2000 حرف.');
+      if (old.replies.length >= 20) return fail(400, 'وصلت لأقصى عدد ردود على الرسالة دي.');
+      const x = { ...old, seen: true, replies: [...old.replies, { text, ts: Date.now() }] };
+      return save(contactItems.map(y => y.id === x.id ? x : y)) ? sendJson(res, 200, show(x)) : fail(503, NOT_SAVED);
+    }
+    return fail(405, 'Method not allowed');
+  }
+
+  const key = String(req.headers['x-box'] || '');
+  if (!/^[0-9a-f]{48}$/.test(key)) return fail(400, 'الصندوق مش معروف.');
+  const box = crypto.createHash('sha256').update(key).digest('hex');
+  if (!post) return sendJson(res, 200, contactItems.filter(x => x.box === box).map(x => { const { seen, ...y } = show(x); return y; }));
+  const text = plainText(b.text);
+  if (text.length < 3) return fail(400, 'اكتب رسالتك الأول.');
+  if (text.length > 1000) return fail(400, 'الرسالة أطول من 1000 حرف. قسمها على مرتين.');
+  if (!contactReady || contactItems.length >= CONTACT_MAX) return fail(503, 'الصندوق مش متاح دلوقتي.');
+  if (contactItems.filter(x => x.box === box && Date.now() - x.ts < 3600000).length >= 8 || tooMany('contact', req, 40)) return fail(429, 'بعتوا كتير في وقت قصير. جربوا بعد ساعة.');
+  const item = { id: crypto.randomUUID(), box, who: /^[A-Z]{2,10}-[0-9A-Z]{1,8}$/.test(b.who) ? b.who : '', topic: CONTACT_TOPICS.includes(b.topic) ? b.topic : 'general',
+    ref: b.topic === 'video' ? plainText(b.ref).slice(0, 80) : '', text, ts: Date.now(), seen: false, replies: [] };
+  return save([...contactItems, item]) ? sendJson(res, 200, { ok: true }) : fail(503, NOT_SAVED);
+}
+
 async function handleRecall(req, res, review) {
   res.setHeader('Cache-Control', 'no-store');
   const fail = (code, error) => sendJson(res, code, { error });
@@ -257,9 +334,8 @@ async function handleRecall(req, res, review) {
   if (!(review ? req.method === 'POST' : req.method === 'GET')) return fail(405, 'Method not allowed');
 
   // Owner only from here
-  if (!process.env.RECALL_ADMIN_KEY || process.env.RECALL_ADMIN_KEY.length < 8) return fail(503, 'لسه مفيش مفتاح مراجعة. ضيف RECALL_ADMIN_KEY (8 حروف على الأقل) في Railway.');
-  if (tooMany('admin', req, 10, false)) return fail(429, 'محاولات غلط كتير. جرب بعد ساعة.');
-  if (!isAdmin(req)) { tooMany('admin', req, 10); return fail(401, 'المفتاح غلط.'); }
+  const no = adminRefusal(req);
+  if (no) return fail(...no);
   if (!review) return sendJson(res, 200, recallItems);
   let b;
   try { b = await body(); } catch { return fail(400, 'الطلب مش مفهوم.'); }
@@ -317,6 +393,8 @@ const server = http.createServer(async (req, res) => {
     if (urlPath === '/api/chat') return await handleChat(req, res);
     if (urlPath === '/api/arena') return await handleArena(req, res);
     if (urlPath === '/api/recall' || urlPath === '/api/recall/review') return await handleRecall(req, res, urlPath.endsWith('/review'));
+    const ct = /^\/api\/contact(?:\/(admin|reply|seen))?$/.exec(urlPath);
+    if (ct) return await handleContact(req, res, ct[1] || '');
     if (urlPath === '/api/videos') return listVideos(res);
     if (urlPath === '/api/config') {
       // A browser key for the Drive API: visible to visitors by design, so it must be limited to this site and to the Drive API
