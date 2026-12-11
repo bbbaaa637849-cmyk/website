@@ -90,7 +90,10 @@
 }
 
 /* ---------- Offline / toast / update bar ---------- */
-#net-pill { position: fixed; z-index: 9990; top: calc(8px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 0.78rem; font-weight: 700; background: #f59e0b; color: #111; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); cursor: pointer; }
+#net-pill { position: fixed; z-index: 100001; pointer-events: none; top: calc(8px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); border-radius: 999px; padding: 6px 14px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; background: #f59e0b; color: #111; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); transition: opacity .25s; }
+#net-pill.out { opacity: 0; }
+#net-pill.mini { top: 50%; left: 0; transform: translateY(-50%); writing-mode: vertical-rl; padding: 8px 1px; border-radius: 0 6px 6px 0; font-size: 10px; line-height: 13px; background: rgba(220, 38, 38, 0.5); color: #fff; box-shadow: none; }
+@media (min-width: 1025px) { #net-pill.mini { top: auto; bottom: 14px; left: 14px; transform: none; writing-mode: horizontal-tb; padding: 3px 10px; border-radius: 999px; font-size: 12px; line-height: 18px; } }
 #net-pill[hidden] { display: none; }
 #dip-toast { position: fixed; z-index: 99998; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: rgba(15, 23, 42, 0.95); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 0.86rem; max-width: min(92vw, 520px); text-align: center; transition: opacity .25s, transform .25s; }
 #dip-toast.show { opacity: 1; transform: translate(-50%, 0); }

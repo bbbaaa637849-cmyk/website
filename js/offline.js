@@ -69,18 +69,23 @@
     updateNet() {
       const on = navigator.onLine;
       document.body.classList.toggle("is-offline", !on);
-      let pill = document.getElementById("net-pill");
-      if (!pill) {
-        pill = document.createElement("button");
-        pill.id = "net-pill"; pill.type = "button";
-        pill.onclick = () => { if (window.DIPApp) window.DIPApp.switchTab("materials"); };
-        document.body.appendChild(pill);
-      }
-      pill.className = on ? "net-on" : "net-off";
-      pill.innerHTML = on ? "" : `<i class="fa-solid fa-plane"></i> أوفلاين — المذاكرة والاختبارات شغالة`;
-      pill.hidden = on;
       const conn = navigator.connection;
       document.body.classList.toggle("save-data", !!(conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ""))));
+      let pill = document.getElementById("net-pill");
+      if (!pill) {
+        pill = document.createElement("div");
+        pill.id = "net-pill"; pill.hidden = true; pill.setAttribute("role", "status");
+        document.body.appendChild(pill);
+      }
+      if (on) { clearTimeout(this._pillTimer); pill.hidden = true; return; }
+      if (!pill.hidden) return;
+      // The full message for a second, then only a small see-through red mark at the left edge
+      pill.className = ""; pill.hidden = false;
+      pill.innerHTML = `<i class="fa-solid fa-plane"></i> أوفلاين — المذاكرة والاختبارات شغالة`;
+      this._pillTimer = setTimeout(() => {
+        pill.className = "out";
+        this._pillTimer = setTimeout(() => { pill.className = "mini"; pill.textContent = "أوفلاين"; }, 250);
+      }, 1200);
     },
 
     // ---- 2b. caching everything for offline ----
@@ -243,8 +248,8 @@
     init() {
       this.register();
       this.updateNet();
-      window.addEventListener("online", () => { this.updateNet(); this.toast("🌐 النت رجع"); });
-      window.addEventListener("offline", () => { this.updateNet(); this.toast("✈️ النت فصل — الموقع شغال أوفلاين"); });
+      window.addEventListener("online", () => { this.updateNet(); this.toast("🌐 النت رجع", 1500); });
+      window.addEventListener("offline", () => { this.updateNet(); });
       this.guardProfileSaves();
       // Ask quietly for persistent storage (Chrome grants it for installed / engaged sites without a prompt)
       this.persist(true);
