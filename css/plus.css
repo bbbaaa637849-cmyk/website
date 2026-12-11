@@ -290,3 +290,4 @@ body.save-data * { animation: none !important; transition: none !important; }
 .ct-item p { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; } .ct-item small { color: var(--text-secondary); } .ct-topic { color: var(--text-primary); }
 .ct-reply { margin: 8px 0; padding-inline-start: 10px; border-inline-start: 3px solid var(--accent-indigo); }
 .ct-key { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-glass); }
+[data-vid-note] { white-space: pre-line; }

@@ -67,12 +67,12 @@
           <p class="mat-note"><b data-vid-total></b></p>
           <p class="alert-warning-mini" data-vid-note hidden></p>
           ${V.guideHTML()}
-          ${!V.oneTap ? "" : `<div class="btn-row">
+          ${!V.tap ? "" : `<div class="btn-row">
             <button type="button" class="btn-primary" onclick="DIPVideos.save(DIPVideos.list.filter(v=>v.core).map(v=>v.id))">الأساسي: فيديو لكل شابتر (${core.length} • ${sum(core)} ميجا)</button>
             <button type="button" class="btn-secondary" onclick="DIPVideos.save(DIPVideos.list.map(v=>v.id))">كل الفيديوهات (${V.list.length} • ${sum(V.list)} ميجا)</button>
             <button type="button" class="btn-chip" data-vid-stop hidden onclick="DIPVideos.pause()">وقّف التحميل</button>
           </div>`}
-          <details class="app-vids" ${open || !V.oneTap ? "open" : ""}><summary>قايمة الفيديوهات</summary>
+          <details class="app-vids" ${open || !V.tap ? "open" : ""}><summary>قايمة الفيديوهات</summary>
             ${V.list.map(v => `<div class="vid-item"><a class="vid-card" href="https://www.youtube.com/watch?v=${esc(v.id)}${v.t ? "&t=" + esc(v.t) : ""}"><span class="vid-thumb"><i class="fa-solid fa-play"></i></span><span class="vid-body"><b>${esc(v.title)}</b><small>${esc(v.group.split(":")[0])} • ${esc(v.channel)}</small></span></a><div class="vid-save" data-vid="${esc(v.id)}"></div></div>`).join("")}
           </details>
         </div>

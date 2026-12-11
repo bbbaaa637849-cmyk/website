@@ -93,6 +93,8 @@ The notes are scanned images with no text layer. OCR text is fine for prose; equ
   - `js/focus-view.js` (`DIPFocus`) adds a full-screen button to every `.katex-display` and table, also ones drawn later (MutationObserver). Labs and anything pressable are skipped.
   - `js/contact.js` (`DIPContact`): "تواصل مع الأدمن" card in the dashboard tab. `POST/GET /api/contact` with the device's random box key in `x-box` (only its hash is stored); owner routes `/api/contact/admin|reply|seen` need `RECALL_ADMIN_KEY` in `x-admin-key`. The profile name only decides whether the login field is shown, never access. Saved in `DATA_DIR/contact.json` + `.bak`. The admin key lives in localStorage `hub_admin_key`: keep it without the `dip_` prefix so it stays out of exported backups. Notifications work only while the site is open.
 
+- Saving videos (2026-12-11): one request per video (stored in 4 MB parts as it arrives, resumes from the first missing part), one video at a time; a cut waits for the net and goes on alone. Google sometimes blocks API file reads for a whole network ("your computer or network may be sending automated queries", HTML 403 without CORS) while file details (`?fields=id`) and the normal download link still work: `whyRefused()` tells this from quota / missing file, and `rest()` stops all API file reads for 30 minutes (`dip_drive_rest_v1`) and shows the normal download buttons. Do not load-test against the real Drive: it causes this block.
+
 ## 5. Status
 - Ch1–6 all in the site. Essays for Ch4–6 in the Essays tab; predicted_essays_ch4/5/6.md remain the source of truth for that data.
 - Ch4–6 MCQs done (2026-12-10). Lecture slides are a secondary teaching aid; the notes stay the primary source.

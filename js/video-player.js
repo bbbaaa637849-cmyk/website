@@ -21,10 +21,36 @@
   // Answered by sw.js, never by the server. "head" is the small index placed before the file (tools/video_heads.py).
   const headUrl = v => `/materials/vidhead/${encodeURIComponent(v.id)}.vhd.gz`;
   const streamUrl = v => `/media/vstream/${encodeURIComponent(v.drive)}?size=${v.bytes}&id=${encodeURIComponent(v.id)}${v.head && window.DecompressionStream ? `&head=${v.head}` : ""}`;
-  let refusedAt = 0;   // Google sometimes refuses the API for a while (too many requests from one network): use its own player meanwhile
+  // Google sometimes refuses API file reads from a whole network for a while ("your computer or network may be sending
+  // automated queries"). Then we stop asking for half an hour: its own player and its normal download link still work.
+  const REST_KEY = "dip_drive_rest_v1", REST = 30 * 60000;
+  let restUntil = 0;
+  try { restUntil = Math.min(Number(localStorage.getItem(REST_KEY)) || 0, Date.now() + REST); } catch (e) {}
+  const resting = () => Date.now() < restUntil;
+  function rest() {
+    restUntil = Date.now() + REST;
+    try { localStorage.setItem(REST_KEY, String(restUntil)); } catch (e) {}
+    V.paint();
+  }
+  // Why a file read failed: text for the student, all = it concerns every file, not this one. null = the connection itself failed. res: Google's answer when the page may read it;
+  // the network block comes without CORS headers, so it is known by the file's details still opening normally.
+  async function whyRefused(v, res) {
+    let reason = "", status = 0;
+    try {
+      if (!res) res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(v.drive)}?fields=id&key=${encodeURIComponent(key)}`, { credentials: "omit", cache: "no-store" });
+      status = res.status;
+      if (!res.ok) { const e = (await res.json()).error || {}; reason = (e.errors && e.errors[0] && e.errors[0].reason) || ""; }
+    } catch (e) { if (!status) return null; if (status === 403) status = 200; }   // a page instead of JSON: the network block
+    const by = "نزّله من الزرار العادي اللي جنبه، وبعدين ضيفه هنا.";
+    if (status === 200) return { all: true, text: `⚠️ جوجل موقّفة الحفظ المباشر مؤقتاً من شبكة النت اللي إنت عليها (مش بسبب الفيديو ولا عدد التحميلات). ${by}` };
+    if (/downloadQuota/i.test(reason)) return { text: `⚠️ «${v.title}»: جوجل بتقول إنه وصل لحد التحميل بتاعه دلوقتي. جربه بعد كام ساعة.` };
+    if (/LimitExceeded/i.test(reason)) return { all: true, text: `⚠️ طلبات المنصة لجوجل وصلت للحد دلوقتي. ${by}` };
+    if (status === 404) return { text: `⚠️ «${v.title}»: الملف مش موجود على درايف أو مش متشارك. بلّغ الأدمن.` };
+    return { all: true, text: `⚠️ جوجل رفضت الحفظ المباشر (${reason || status}). ${by}` };
+  }
   // Right after the first visit the key or the service worker may still be on the way: wait a little instead of giving up
   async function canStream() {
-    if (Date.now() - refusedAt < 10 * 60000 || !("serviceWorker" in navigator)) return false;
+    if (resting() || !("serviceWorker" in navigator)) return false;
     const until = Date.now() + 8000;
     if (!key) await V.config();
     while (!navigator.serviceWorker.controller && Date.now() < until) await new Promise(r => setTimeout(r, 200));
@@ -122,13 +148,14 @@
     },
     // The two-step guide, shown where one-tap saving is off
     guideHTML() {
-      return `<div class="vid-guide" data-vid-guide ${this.oneTap ? "hidden" : ""}><b>عشان الفيديو يشتغل من غير نت:</b> دوس «نزّله» جنب الفيديو، ولما يخلص ضيف الملف هنا مرة واحدة. (لو فتحت صفحة من جوجل، دوس Download anyway.)
+      return `<div class="vid-guide" data-vid-guide ${this.tap ? "hidden" : ""}><b>عشان الفيديو يشتغل من غير نت:</b> دوس «نزّله» جنب الفيديو، ولما يخلص ضيف الملف هنا مرة واحدة. (لو فتحت صفحة من جوجل، دوس Download anyway.)
         <label class="btn-primary btn-sm app-pick"><i class="fa-solid fa-plus"></i>&nbsp; ضيف الملفات اللي نزلتها<input type="file" accept="video/*" multiple hidden onchange="DIPVideos.addFiles(this.files).then(()=>{this.value=''})"></label></div>`;
     },
 
     // ---- one-tap saving through the Drive API ----
+    get tap() { return !!this.oneTap && !resting(); },
     save(ids) {
-      if (!this.oneTap) return;
+      if (!this.tap) return;
       if (!navigator.onLine) return toast("✈️ محتاج نت عشان تحفظ الفيديو.");
       [].concat(ids).forEach(id => { if (this.byId(id) && !this.isSaved(id) && id !== this.now && !this.queue.includes(id)) this.queue.push(id); });
       this.note = "";
@@ -146,59 +173,90 @@
       try { await run("readwrite", s => s.delete(range(id))); this.have.delete(id); } catch (e) { toast("ما اتمسحش. جرب تاني."); }
       this.paint();
     },
+    // One video at a time. A cut waits for the net and goes on by itself; a problem with one file does not stop the others.
     async work() {
       this.working = true;
-      let lock = null;
+      let lock = null, done = 0;
+      const bad = [];
+      const awake = async () => { try { if (!document.hidden) lock = await navigator.wakeLock.request("screen"); } catch (e) {} };   // the download stops if the phone sleeps
       if (window.DIPOffline) DIPOffline.persist(true);
-      try { lock = await navigator.wakeLock.request("screen"); } catch (e) {}   // the download stops if the phone sleeps
+      await awake(); document.addEventListener("visibilitychange", awake);
       while (this.queue.length) {
-        const v = this.byId(this.queue.shift());
-        this.now = v.id; this.stop = new AbortController(); this.paint();
-        try {
-          await this.fetchParts(v, this.stop.signal);
-          toast(`✅ «${v.title}» اتحفظ، وهيشتغل من غير نت`);
-        } catch (e) {
-          if (e.name !== "AbortError") {
-            this.queue = [];
-            this.note = e.name === "QuotaExceededError" || e.message === "space" ? "⚠️ مساحة الجهاز مش مكفية. امسح فيديو محفوظ أو فضّي مساحة وكمّل."
-              : e.message === "drive" ? "⚠️ جوجل درايف مش راضي ينزّل الفيديو ده دلوقتي (غالباً عدد التحميلات كبير). جرب بعد كام ساعة، واللي اتحفظ منه موجود."
-              : "⚠️ النت قطع. دوس «كمّل الحفظ» وهيكمل من مكان ما وقف.";
-            toast(this.note, 6000);
+        const v = this.byId(this.queue.shift()), stop = this.stop = new AbortController();
+        this.now = v.id; this.paint();
+        for (let cuts = 0, last = -1; ;) {
+          try {
+            await this.fetchParts(v, stop.signal);
+            done++; this.note = bad.join("\n"); toast(`✅ «${v.title}» اتحفظ${this.queue.length ? `، وفاضل ${this.queue.length}` : "، وهيشتغل من غير نت"}`);
+          } catch (e) {
+            if (e.name === "AbortError") break;
+            const space = e.name === "QuotaExceededError" || e.message === "space", why = e.why;
+            if (!space && !why) {
+              const have = this.have.get(v.id) || 0;
+              if (have > last) cuts = 0;
+              last = have;
+              this.note = "⚠️ النت قطع. هيكمّل لوحده لما يرجع، من مكان ما وقف."; this.paint();
+              await new Promise(r => {
+                const t = setTimeout(go, Math.min(60000, 5000 * 2 ** cuts++));
+                function go() { clearTimeout(t); removeEventListener("online", go); stop.signal.removeEventListener("abort", go); r(); }
+                addEventListener("online", go); stop.signal.addEventListener("abort", go);
+              });
+              this.note = bad.join("\n");
+              if (stop.signal.aborted) break;
+              continue;
+            }
+            if (space || why.all) { this.queue = []; this.note = space ? "⚠️ مساحة الجهاز مش مكفية. امسح فيديو محفوظ أو فضّي مساحة وكمّل." : why.text; if (why) rest(); }
+            else { bad.push(why.text); this.note = bad.join("\n"); }
+            toast(space ? this.note : why.text, 8000);
           }
+          break;
         }
         this.now = null; this.stop = null; this.paint();
       }
       this.working = false;
+      document.removeEventListener("visibilitychange", awake);
       try { if (lock) await lock.release(); } catch (e) {}
+      if (done > 1) toast(`✅ خلص: ${done} فيديو اتحفظوا على جهازك${bad.length ? `، و${bad.length} ما اتحفظش` : ""}`, 6000);
+      this.paint();
     },
     async fetchParts(v, signal) {
       const saved = new Set((await run("readonly", s => s.getAllKeys(range(v.id)))).map(k => k[1]));
       this.have.set(v.id, saved.size);
       await this.needSpace(v.bytes - saved.size * PART);
       await readHead(v);
-      for (let n = 0; n < partsOf(v); n++) {
-        if (saved.has(n)) continue;
-        const from = n * PART, to = Math.min(v.bytes, from + PART) - 1;
-        let blob = null;
-        for (let tryNo = 0; !blob; tryNo++) {
-          try {
-            const r = await fetch(driveApi(v), { headers: { Range: `bytes=${from}-${to}` }, signal, credentials: "omit", cache: "no-store" });
-            if (r.status !== 206 || !/^video\//.test(r.headers.get("content-type") || "")) throw new Error("drive");
-            const b = await r.blob();
-            if (b.size !== to - from + 1) throw new Error("short");
-            blob = b;
-          } catch (e) {
-            if (signal.aborted) throw new DOMException("stopped", "AbortError");
-            // A refusal arrives without a status (no CORS headers): if our own server answers, the network is fine
-            if (e instanceof TypeError && tryNo >= 1 && await fetch("/healthz", { cache: "no-store" }).then(r => r.ok, () => false)) throw new Error("drive");
-            if (tryNo >= 3) throw e;
-            await new Promise(r => setTimeout(r, 1000 * 2 ** tryNo));
+      // One request for everything that is still missing, stored in parts as it arrives (a request per part looked like a robot to Google)
+      const stopped = () => new DOMException("stopped", "AbortError"), total = partsOf(v);
+      let n = 0, tries = 0;
+      const next = () => { while (saved.has(n)) n++; return n < total; };
+      while (next()) {
+        let got = false;
+        try {
+          const r = await fetch(driveApi(v), { headers: { Range: `bytes=${n * PART}-${v.bytes - 1}` }, signal, credentials: "omit", cache: "no-store" });
+          if (r.status !== 206 || !/^video\//.test(r.headers.get("content-type") || "")) throw Object.assign(new Error("drive"), { why: await whyRefused(v, r.ok ? null : r) });
+          const rd = r.body.getReader();
+          let chunks = [], size = 0;
+          for (let end = false; !end && n < total;) {
+            const x = await rd.read(); end = x.done;
+            if (x.value) { chunks.push(x.value); size += x.value.length; }
+            while (n < total && size >= Math.min(PART, v.bytes - n * PART)) {
+              const want = Math.min(PART, v.bytes - n * PART), all = new Blob(chunks);
+              await run("readwrite", st => st.put(all.slice(0, want), [v.id, n]));
+              saved.add(n); this.have.set(v.id, saved.size); got = true; n++;
+              size -= want; chunks = size ? [all.slice(want)] : [];
+              this.paint();
+            }
           }
+          if (n < total) throw new Error("short");
+        } catch (e) {
+          if (signal.aborted) throw stopped();
+          if (e.name === "QuotaExceededError") throw e;
+          if (got) tries = 0;
+          const why = e.why || (e instanceof TypeError && tries >= 1 ? await whyRefused(v) : null);
+          if (why) throw Object.assign(new Error("drive"), { why });
+          if (tries >= 3) throw e;
+          await new Promise(r => setTimeout(r, 1000 * 2 ** tries++));
+          if (signal.aborted) throw stopped();
         }
-        if (signal.aborted) throw new DOMException("stopped", "AbortError");
-        await run("readwrite", s => s.put(blob, [v.id, n]));
-        this.have.set(v.id, (this.have.get(v.id) || 0) + 1);
-        this.paint();
       }
     },
     async localUrl(id) {
@@ -210,7 +268,7 @@
     rowHTML(v) {
       const id = v.id, p = this.pct(id), b = (fn, text) => `<button type="button" class="btn-chip" onclick="DIPVideos.${fn}('${id}')">${text}</button>`;
       if (this.isSaved(id)) return `<b>✅ محفوظ، بيشتغل من غير نت</b>${b("remove", "امسحه")}`;
-      if (!this.oneTap) return `<a class="btn-chip" href="${esc(driveLink(v))}" target="_blank" rel="noopener">⬇ نزّله (${mb(v.bytes)} ميجا)</a>`;
+      if (!this.tap) return `<a class="btn-chip" href="${esc(driveLink(v))}" target="_blank" rel="noopener">⬇ نزّله (${mb(v.bytes)} ميجا)</a>`;
       const bar = p || this.now === id ? `<span class="vid-bar"><i style="width:${p}%"></i></span><small>${p}% من ${mb(v.bytes)} ميجا</small>` : "";
       if (this.now === id) return bar + b("pause", "وقّف");
       if (this.queue.includes(id)) return `${bar}<small>في الدور</small>${b("pause", "إلغاء")}`;
@@ -221,10 +279,10 @@
         const v = this.byId(el.dataset.vid); if (!v) return;
         const h = this.rowHTML(v); if (el._h !== h) { el._h = h; el.innerHTML = h; }
       });
-      document.querySelectorAll("[data-vid-guide]").forEach(el => { el.hidden = !!this.oneTap; });
+      document.querySelectorAll("[data-vid-guide]").forEach(el => { el.hidden = !!this.tap; });
       const saved = this.list.filter(v => this.isSaved(v.id));
       document.querySelectorAll("[data-vid-total]").forEach(el => {
-        el.textContent = `محفوظ على جهازك ${saved.length} من ${this.list.length} فيديو (${mb(saved.reduce((s, v) => s + v.bytes, 0))} ميجا)` + (this.now ? ` • بيتحفظ دلوقتي: ${this.byId(this.now).title} ${this.pct(this.now)}%` : "");
+        el.textContent = `محفوظ على جهازك ${saved.length} من ${this.list.length} فيديو (${mb(saved.reduce((s, v) => s + v.bytes, 0))} ميجا)` + (this.now ? ` • بيتحفظ دلوقتي: ${this.byId(this.now).title} ${this.pct(this.now)}%${this.queue.length ? ` • وراه ${this.queue.length} في الدور` : ""}` : "");
       });
       document.querySelectorAll("[data-vid-note]").forEach(el => { el.textContent = this.note; el.hidden = !this.note; });
       document.querySelectorAll("[data-vid-stop]").forEach(el => { el.hidden = !this.now; });
@@ -271,7 +329,9 @@
           if (tries++ < (played || at ? 2 : 1)) { await new Promise(r => setTimeout(r, 700 * tries)); if (mine()) start(last); return; }
           const net = await fetch("/healthz", { cache: "no-store" }).then(r => r.ok, () => false);
           if (!net) return noNet(last);
-          refusedAt = Date.now(); toGoogle();
+          const why = await whyRefused(v);
+          if (why && why.all) rest();
+          toGoogle();
         };
         const el = player(streamUrl(v), at, fail);
         slow = setTimeout(() => { if (el.isConnected && el.readyState < 2) { tries = 9; fail(); } }, 20000);
