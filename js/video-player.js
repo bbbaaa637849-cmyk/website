@@ -31,6 +31,7 @@
     restUntil = Date.now() + REST;
     try { localStorage.setItem(REST_KEY, String(restUntil)); } catch (e) {}
     V.paint();
+    if (window.DIPAppTab) DIPAppTab.refresh();   // its "save all" buttons go away meanwhile
   }
   // Why a file read failed: text for the student, all = it concerns every file, not this one. null = the connection itself failed. res: Google's answer when the page may read it;
   // the network block comes without CORS headers, so it is known by the file's details still opening normally.
