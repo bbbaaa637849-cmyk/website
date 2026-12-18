@@ -669,6 +669,8 @@ body.appearance-open .appearance-panel { opacity: 1; pointer-events: auto; trans
 .rvp-body strong { display: block; margin-bottom: 4px; }
 .rvp-body p { margin: 0; font-size: 0.92rem; color: var(--text-secondary); }
 .rvp-btn { margin-top: 10px; }
+.rvp-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.rvp-btns .rvp-btn { flex: 1 1 180px; }
 .btn-chip.chip-real { border-color: rgba(16, 185, 129, 0.55); color: var(--ok-text); background: rgba(16, 185, 129, 0.1); font-weight: 800; }
 @media (max-width: 768px) {
   .real-vs-predicted { grid-template-columns: minmax(0, 1fr); gap: 10px; }

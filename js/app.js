@@ -598,7 +598,7 @@ window.DIPApp = {
     return `
       <div class="glass-card pack-card">
         <h3>📚 باقة المذاكرة: المنهج كله</h3>
-        <p class="text-muted">متظبطة على د. الموجي: الترتيب والتركيز طالعين من Quiz 1 (10 أسئلة من شابتر 4 و5 من الـ Sharpening) ومن مذكرته. امتحان الميد مش معانا، فكلمة «متوقع» معناها شبه أسلوبه، مش مضمون.</p>
+        <p class="text-muted">متظبطة على د. الموجي: الترتيب والتركيز طالعين من Quiz 1 (10 أسئلة من شابتر 4 و5 من الـ Sharpening) ومن مذكرته، ومن الميدترم الحقيقي (20 سؤال على Ch1–3). كلمة «متوقع» معناها شبه أسلوبه، مش مضمون.</p>
         <div class="pack-main">
           ${main.map(p => `
             <article>
@@ -613,6 +613,7 @@ window.DIPApp = {
         </div>
         <h4>اختبر نفسك بعد كل شابتر</h4>
         <div class="pack-list">
+          <button type="button" class="pack-row" onclick="DIPPrint && DIPPrint.printRealMidterm ? DIPPrint.printRealMidterm() : DIPApp.startRealMidterm()"><i class="fa-solid fa-file-pdf"></i><span><b>✅ الميدترم الحقيقي</b><small dir="auto">أسئلة د. الموجي الـ 20 محلولة (اطبعها PDF)</small></span><i class="fa-solid fa-print"></i></button>
           ${row("materials/predicted/DIP_Quiz1_Real.pdf", "✅ Quiz 1 الحقيقي", "أسئلة د. الموجي الـ 15 محلولة")}
           ${names.map((n, i) => row(`materials/predicted/DIP_Predicted_Ch${i + 1}.pdf`, `🔮 متوقع شابتر ${i + 1}`, n)).join("")}
         </div>
@@ -1026,6 +1027,7 @@ window.DIPApp = {
         <ul class="dna-traits">
           ${(dna.traits || []).map(t => `<li><strong>${this.escapeHTML(t.titleAr)}:</strong> ${md(t.detailAr)}</li>`).join("")}
         </ul>
+        ${(dna.slideWatch || []).length ? `<details class="dna-slides"><summary><i class="fa-solid fa-person-chalkboard"></i> قايمة السلايدز: جمل مش في المذكرة (${dna.slideWatch.length})</summary><p class="text-muted" style="font-size:0.82rem">الميد جاب 3 أسئلة من السلايدز، فدي الجمل والأمثلة اللي في سلايدز Ch4–6 ومش موجودة في المذكرة. 🔮 توقع، مش أسئلة.</p><ul class="dna-traits">${dna.slideWatch.map(w => `<li><strong>Ch${w.ch} — ${this.escapeHTML(w.ref)}:</strong> ${md(w.pointAr)}</li>`).join("")}</ul></details>` : ""}
         ${dna.noteAr ? `<p class="dna-note">${md(dna.noteAr)}</p>` : ""}
         ${dna.weightRule ? `<p class="dna-rule"><i class="fa-solid fa-scale-unbalanced"></i> ${this.escapeHTML(dna.weightRule)}</p>` : ""}
       </div>
@@ -1177,15 +1179,21 @@ window.DIPApp = {
     return q && (q.source === "past_exam" || q.chapter === "post_midterm");
   },
 
+  // Real = straight from Dr. Elmogy's papers: Quiz 1 (15) + Midterm Model 1 (20)
   isRealQuiz(q) {
-    return !!q && q.source === "real_quiz";
+    return !!q && (q.source === "real_quiz" || q.source === "real_midterm");
+  },
+
+  isRealMidterm(q) {
+    return !!q && q.source === "real_midterm";
   },
 
   // Source badge for every MCQ: real (Quiz 1) / predicted / old-professor archive
   oldArchiveBadgeHTML(q) {
     if (!q) return "";
     if (this.isRealQuiz(q)) {
-      return `<span class="badge badge-real" dir="rtl" title="${this.escapeHTML(q.examRef || "Quiz 1")}">✅ سؤال حقيقي من د. الموجي — <bdi>Quiz 1</bdi></span>`;
+      const which = this.isRealMidterm(q) ? "الميدترم" : "Quiz 1";
+      return `<span class="badge badge-real" dir="rtl" title="${this.escapeHTML(q.examRef || which)}">✅ سؤال حقيقي من د. الموجي — <bdi>${which}</bdi></span>`;
     }
     if (this.isPastExam(q)) {
       return `<span class="badge badge-danger" dir="rtl" title="${this.escapeHTML(q.examRef || "Past exam")}">⚠️ أرشيف دكتور السنة الماضية — مش أسلوب د. الموجي</span>`;
@@ -1194,7 +1202,19 @@ window.DIPApp = {
   },
 
   getRealQuizQuestions() {
-    return (window.DIP_QUESTIONS || []).filter(q => this.isRealQuiz(q));
+    return (window.DIP_QUESTIONS || []).filter(q => q && q.source === "real_quiz");
+  },
+
+  getRealMidtermQuestions() {
+    return (window.DIP_QUESTIONS || []).filter(q => this.isRealMidterm(q));
+  },
+
+  startRealMidterm(mode) {
+    const qs = this.getRealMidtermQuestions();
+    if (!qs.length) return;
+    if (this.currentTab !== "exams") this.switchTab("exams");
+    const m = mode || document.getElementById("quiz-mode-select")?.value || "practice";
+    this.startQuizSession(qs.slice(), `✅ الميدترم الحقيقي — د. محمد الموجي — ${qs.length} سؤال`, m);
   },
 
   startRealQuiz1(mode) {
@@ -1226,7 +1246,9 @@ window.DIPApp = {
 
     if (categoryFilter === "real_quiz") {
       // The 15 real questions, in their original order (no shuffle)
-      return pool.filter(q => this.isRealQuiz(q)).slice(0, Math.max(count || 15, 15));
+      return pool.filter(q => q.source === "real_quiz").slice(0, Math.max(count || 15, 15));
+    } else if (categoryFilter === "real_midterm") {
+      return (window.DIP_QUESTIONS || []).filter(q => this.isRealMidterm(q));
     } else if (categoryFilter === "past_exam") {
       pool = pool.filter(q => q.source === "past_exam");
     } else if (categoryFilter && categoryFilter !== "all") {
@@ -1279,6 +1301,7 @@ window.DIPApp = {
     const mode = document.getElementById("quiz-mode-select")?.value || "practice";
     const kw = intent?.topicKeyword || "";
     if (cat === "real_quiz") { this.startRealQuiz1(mode); return; }
+    if (cat === "real_midterm") { this.startRealMidterm(mode); return; }
     if (["4", "5", "6"].includes(String(ch))) { this.openEssaysForChapter(ch); return; }
 
     const qs = this.filterQuestionsForCustomQuiz(ch, cat, cnt, kw);
@@ -1292,6 +1315,7 @@ window.DIPApp = {
     const cnt = parseInt(document.getElementById("quiz-cnt-select")?.value || "10", 10);
     const mode = document.getElementById("quiz-mode-select")?.value || "practice";
     if (cat === "real_quiz") { this.startRealQuiz1(mode); return; }
+    if (cat === "real_midterm") { this.startRealMidterm(mode); return; }
     if (["4", "5", "6"].includes(String(ch))) { this.openEssaysForChapter(ch); return; }
 
     const qs = this.filterQuestionsForCustomQuiz(ch, cat, cnt);
@@ -1314,6 +1338,7 @@ window.DIPApp = {
 
   launchCustomQuizFromAgent(quizConfig) {
     if (quizConfig && quizConfig.category === "real_quiz") { this.startRealQuiz1("practice"); return; }
+    if (quizConfig && quizConfig.category === "real_midterm") { this.startRealMidterm("practice"); return; }
     if (["4", "5", "6"].includes(String(quizConfig.chapter))) { this.openEssaysForChapter(quizConfig.chapter); return; }
     this.switchTab("exams");
     const qs = this.filterQuestionsForCustomQuiz(
@@ -1497,7 +1522,9 @@ window.DIPApp = {
     if (!root) return;
 
     const allQuestions = window.DIP_QUESTIONS || [];
-    const realCount = allQuestions.filter(q => this.isRealQuiz(q)).length;
+    const realCount = allQuestions.filter(q => q.source === "real_quiz").length;
+    const midCount = allQuestions.filter(q => this.isRealMidterm(q)).length;
+    const realTotal = realCount + midCount;
     const newProfCount = allQuestions.filter(q => !this.isPastExam(q) && !this.isRealQuiz(q)).length;
     const oldArchiveCount = allQuestions.filter(q => this.isPastExam(q)).length;
     const pastMidtermCount = allQuestions.filter(q => q.chapter !== "post_midterm" && q.source === "past_exam").length;
@@ -1521,11 +1548,14 @@ window.DIPApp = {
         <!-- Real vs predicted: what really comes from the professor -->
         <div class="real-vs-predicted">
           <div class="rvp-item rvp-real">
-            <div class="rvp-num">${realCount}</div>
+            <div class="rvp-num">${realTotal}</div>
             <div class="rvp-body">
               <strong>✅ أسئلة حقيقية من د. الموجي</strong>
-              <p>دول <b>الأسئلة الوحيدة</b> اللي جاية من الدكتور نفسه: Quiz 1 — Model 1 (محلول). ثلثهم تقريباً من Ch3 (Sharpening) والباقي من Ch4 لحد الـ Lowpass filters.</p>
-              <button class="btn-primary rvp-btn" onclick="DIPApp.startRealQuiz1()"><i class="fa-solid fa-circle-check"></i> حل الـ ${realCount} سؤال الحقيقيين</button>
+              <p>دول <b>الأسئلة الوحيدة</b> اللي جاية من الدكتور نفسه، ومحلولة: <b>الميدترم</b> (Model 1، ${midCount} سؤال: 5 من Ch1 و5 من Ch2 و10 من Ch3) و<b>Quiz 1</b> (${realCount} سؤال: Ch3 Sharpening + Ch4 لحد الـ Lowpass). 3 أسئلة في الميد جم من السلايدز مش المذكرة.</p>
+              <div class="rvp-btns">
+                <button class="btn-primary rvp-btn" onclick="DIPApp.startRealMidterm()"><i class="fa-solid fa-circle-check"></i> حل الميدترم (${midCount} سؤال)</button>
+                <button class="btn-primary rvp-btn" onclick="DIPApp.startRealQuiz1()"><i class="fa-solid fa-circle-check"></i> حل Quiz 1 (${realCount} سؤال)</button>
+              </div>
             </div>
           </div>
           <div class="rvp-item rvp-pred">
@@ -1561,6 +1591,7 @@ window.DIPApp = {
 
         <div class="quick-prompt-chips">
           <span>طلبات سريعة بضغطة واحدة:</span>
+          <button class="btn-chip chip-real" onclick="DIPApp.startRealMidterm()">✅ الميدترم الحقيقي (${midCount} سؤال)</button>
           <button class="btn-chip chip-real" onclick="DIPApp.startRealQuiz1()">✅ Quiz 1 الحقيقي (${realCount} سؤال)</button>
           <button class="btn-chip active" onclick="DIPApp.openEssaysForChapter('all','Critical')">🔥 المقالي الـ Critical (Ch4–6)</button>
           ${archiveOn ? `<button class="btn-chip active-amber" onclick="DIPApp.startPastExamsOnlyQuiz()">⚠️ أرشيف الدكتور القديم فقط (${pastMidtermCount})</button>` : ""}
@@ -1595,7 +1626,8 @@ window.DIPApp = {
             <label>نوع الأسئلة (Question Category):</label>
             <select id="quiz-cat-select" class="form-select">
               <option value="all">شامل (نظري + مسائل وقوانين + صح وغلط)</option>
-              <option value="real_quiz">✅ أسئلة د. الموجي الحقيقية فقط (Quiz 1 — ${realCount} سؤال)</option>
+              <option value="real_midterm">✅ الميدترم الحقيقي بتاع د. الموجي (${midCount} سؤال)</option>
+              <option value="real_quiz">✅ Quiz 1 الحقيقي بتاع د. الموجي (${realCount} سؤال)</option>
               ${archiveOn ? `<option value="past_exam">⚠️ أرشيف دكتور السنة الماضية فقط (Old Professor Only)</option>` : ""}
               <option value="theory">نظري ومفاهيم فقط (Theory Only)</option>
               <option value="math">مسائل وقوانين وحسابات فقط (Math & Numerical Only)</option>

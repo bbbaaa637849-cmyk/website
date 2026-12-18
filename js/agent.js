@@ -529,7 +529,10 @@ window.DIPAgent = {
   detectQuizIntent(query, opts = {}) {
     const q = query.toLowerCase();
     if (!opts.force && !window.DIPBrain.wantsQuiz(query)) return null;
-    // The professor's real questions (Quiz 1) — the only real ones we have
+    // The professor's real papers: Midterm Model 1 (20) and Quiz 1 (15)
+    if (/(ميد|midterm|mid term)/.test(q) && /(حقيقي|حقيقيه|حقيقية|نفسه|اللي جه|الي جه|جه في|امتحان الميد|اسئلة الميد|أسئلة الميد|اسئله الميد|ورقة|real)/.test(q)) {
+      return { chapter: "all", category: "real_midterm", count: 20, topicKeyword: "" };
+    }
     if (/(حقيقي|حقيقيه|حقيقية|الكويز الحقيقي|كويز 1|كويز ١|quiz 1|quiz1|الكويز الأول|الكويز الاول|اسئلة الدكتور نفسه|أسئلة الدكتور نفسه|real quiz)/.test(q)) {
       return { chapter: "all", category: "real_quiz", count: 15, topicKeyword: "" };
     }
@@ -704,14 +707,18 @@ window.DIPAgent = {
         quizIntent.count,
         quizIntent.topicKeyword
       );
-      const chLabel = quizIntent.category === "real_quiz"
+      const chLabel = quizIntent.category === "real_midterm"
+        ? "Ch1 + Ch2 + Ch3 (5 + 5 + 10، زي ورقة الميد بالظبط)"
+        : quizIntent.category === "real_quiz"
         ? "Ch3 + Ch4 (زي ما الدكتور حطهم في Quiz 1)"
         : quizIntent.chapter === "all"
         ? "الشباتر الثلاثة (1 و 2 و 3)"
         : quizIntent.chapter === "post_midterm"
           ? "⚠️ أرشيف دكتور السنة الماضية (بعد الميدتيرم)"
           : `الشابتر ${quizIntent.chapter}`;
-      const catLabel = quizIntent.category === "real_quiz"
+      const catLabel = quizIntent.category === "real_midterm"
+        ? "✅ امتحان الميدترم الحقيقي بتاع د. الموجي (Model 1 — بنفس الترتيب)"
+        : quizIntent.category === "real_quiz"
         ? "✅ أسئلة د. الموجي الحقيقية (Quiz 1 — بنفس الترتيب)"
         : quizIntent.category === "past_exam"
         ? "⚠️ أرشيف دكتور السنة الماضية فقط — مش أسلوب د. الموجي"
@@ -727,11 +734,13 @@ window.DIPAgent = {
         `- **النطاق:** ${chLabel}\n` +
         `- **نوع الأسئلة:** ${catLabel}\n` +
         `- **عدد الأسئلة:** ${sampleQs.length} سؤال مع الشرح التفصيلي ورقم الصفحة\n` +
-        (quizIntent.category === "real_quiz"
-          ? `- **المصدر:** ✅ دي الأسئلة الحقيقية الوحيدة اللي معانا من د. الموجي (Quiz 1).\n\n`
+        (quizIntent.category === "real_midterm"
+          ? `- **المصدر:** ✅ ورقة الميدترم الحقيقية (19 Nov 2026، 20 سؤال × نص درجة، 30 دقيقة). 3 أسئلة منها (Q2، Q4، Q14) من السلايدز مش المذكرة.\n\n`
+          : quizIntent.category === "real_quiz"
+          ? `- **المصدر:** ✅ أسئلة Quiz 1 الحقيقية من د. الموجي.\n\n`
           : quizIntent.category === "past_exam"
             ? `- **المصدر:** ⚠️ دكتور السنة اللي فاتت — للتمرين على مستوى الصعوبة بس.\n\n`
-            : `- **المصدر:** 🔮 أسئلة متوقعة من المنصة على أسلوب الدكتور — مش من الدكتور نفسه. الحقيقي الوحيد هو الـ 15 سؤال بتوع Quiz 1 (اكتبلي "الكويز الحقيقي").\n\n`) +
+            : `- **المصدر:** 🔮 أسئلة متوقعة من المنصة على أسلوب الدكتور — مش من الدكتور نفسه. الحقيقي بس هو الميدترم (اكتبلي "الميد الحقيقي") و Quiz 1 (اكتبلي "الكويز الحقيقي").\n\n`) +
         `**عينة سريعة من الأسئلة التي جهزتها لك (اضغط على الزر بالأسفل لبدء الاختبار التفاعلي بالكامل وتصحيحه):**\n\n`;
 
       sampleQs.slice(0, Math.min(5, sampleQs.length)).forEach((q, idx) => {
@@ -785,7 +794,7 @@ window.DIPAgent = {
     const each = found.wide ? Math.max(450, Math.floor(7000 / Math.max(1, sections.length))) : 0;
     const packSnippet = sections.map((x, k) => `[Ch${x.ch} — ${x.title}${x.pages ? ` — صفحات ${x.pages}` : ""}]\n${x.text.slice(0, each || (k === 0 ? 3000 : 1400))}`).join("\n\n");
     const ragSnippet = topPages.map(p => `[Page ${p.page} - Chapter ${p.chapter}]:\n${window.DIPSearch.excerpt(p.text, terms, found.refs.pages.includes(p.page) ? 2400 : 900)}`).join("\n\n");
-    const realSnippet = found.realQs.map(q => `Q${(window.DIP_REAL_QUIZ1 || []).indexOf(q) + 1}: ${q.qEn}\n${q.optionsEn.map((o, k) => `${"ABCD"[k]}) ${o}${k === q.answer ? "  ← الصح" : ""}`).join("\n")}`).join("\n\n");
+    const realSnippet = found.realQs.map(q => `${q.examRef || "Quiz 1"}: ${q.qEn}\n${q.optionsEn.map((o, k) => `${"ABCD"[k]}) ${o}${k === q.answer ? "  ← الصح" : ""}`).join("\n")}`).join("\n\n");
     const qSnippet = found.bank.map(({ ref: q }) => `Q: ${q.qEn}\nCorrect Answer: ${q.optionsEn[q.answer]} (Page ${q.page})`).join("\n\n");
     const studentProfile = window.DIPApp ? window.DIPApp.getStudentSummaryForAgent() : "Student ID: DIP-USER";
     const essaySnippet = scoredEssays.map(({ e }, i) =>
@@ -802,14 +811,14 @@ ${window.DIPBrain.answerStyle(route.kind, userText)}
 
 قواعد ثابتة:
 ${window.DIPBrain.VOICE}
-- المنهج = مذكرة د. الموجي بس (صفحة 6 لـ 201). اذكر رقم الصفحة (صفحة 115) مع كل معلومة أساسية. لو المعلومة مش في المقتطفات ومش متأكد، قول كده، وما تخترعش رقم صفحة.
+- المنهج = مذكرة د. الموجي (صفحة 6 لـ 201) + السلايدز اللي بيشرح منها (الميد جاب 3 أسئلة من السلايدز مش المذكرة). اذكر رقم الصفحة (صفحة 115) مع كل معلومة أساسية. لو المعلومة مش في المقتطفات ومش متأكد، قول كده، وما تخترعش رقم صفحة.
 - المعادلات LaTeX بين $...$ أو $$...$$. قبل ما تكتب أي معادلة طابقها على «الشرح المراجَع» تحت حرف بحرف: الإشارات، مكان 1/MN، الـ indices، P=2M و Q=2N.
 - المسائل: المعطيات ← القانون ← التعويض خطوة بخطوة ← الناتج، وبعدين مراجعة سريعة (المدى من 0 لـ L-1، مجموع معاملات الـ kernel، الوحدات). لو فيه "حل محسوب مسبقاً" تحت التزم بأرقامه.
 - صورة أو سؤال اختياري: الإجابة الصح الأول، وليه، وليه كل اختيار تاني غلط.
 - لو الطالب بعت حل: قول أول خطوة غلط بالظبط وكمل الصح. لو قال معلومة غلط صححها بأدب.
 - محتوى رفعه الطالب: جاوب منه الأول برقم صفحته، وبعدين قارنه بالمذكرة، ولو معادلة مختلفة نبّه إن الامتحان ماشي بالمذكرة. ما تقولش إنك قريت صفحات مش مبعوتالك.
 - مش في المذكرة (ملغي): Homomorphic filtering، Reconstruction from projections / CT، Constrained least squares، Optimum notch، اشتقاق Motion blur، معادلات Otsu (الاسم بس مذكور)، LoG / Marr-Hildreth، Hough transform. لو سأل عنها قول ده في أول سطر، واشرح الفكرة في سطرين بس.
-- الأسئلة الحقيقية الوحيدة من الدكتور هي الـ 15 بتوع Quiz 1. أي سؤال تاني في المنصة توقع. أسئلة دكتور السنة اللي فاتت ما ليهاش علاقة بأسلوب د. الموجي.
+- الأسئلة الحقيقية من الدكتور هي الـ 20 بتوع الميدترم (Model 1، Ch1–3) والـ 15 بتوع Quiz 1. أي سؤال تاني في المنصة توقع. أسئلة دكتور السنة اللي فاتت ما ليهاش علاقة بأسلوب د. الموجي.
 - الطالب: ${studentProfile}
 ${window.DIPAgentUI ? window.DIPAgentUI.memoryPromptBlock() : ""}
 
@@ -819,7 +828,7 @@ ${window.DIPSearch.syllabusMap()}
 ${exam ? window.DIPBrain.examEvidence(found.refs.chapters) + "\n" : ""}
 ${packSnippet && !(exam && !found.refs.chapters.length) ? `الشرح المراجَع للجزء ده (المعادلات متراجعة على صور المذكرة، اعتمد عليها):\n${exam ? packSnippet.slice(0, 5000) : packSnippet}` : exam ? "" : "مفيش جزء مطابق في الشرح المراجَع. استخدم خريطة المنهج والتزم بحدودها."}
 
-${realSnippet && !exam ? `أسئلة حقيقية من Quiz 1 ليها علاقة بالسؤال:\n${realSnippet}\n` : ""}
+${realSnippet && !exam ? `أسئلة حقيقية من الدكتور (الميد أو Quiz 1) ليها علاقة بالسؤال:\n${realSnippet}\n` : ""}
 ${ragSnippet && !exam ? `كلام المذكرة نفسه (مقروء آلياً، فالمعادلات ممكن تكون مشوهة. خد منه الصياغة والتعريفات):\n${ragSnippet}` : ""}
 
 ${mathSolution ? `حل رياضي دقيق محسوب مسبقاً:\n${mathSolution}\n` : ""}

@@ -94,14 +94,15 @@
     [6, "200", "المناطق الغامقة في الـ Watershed:", "Catchment basins", "Watershed lines", "غلطة في المذكرة صـ 200."]
   ].map(([ch, page, q, right, wrong, why], i) => ({ id: "tp" + (i + 1), ch, page, q, right, wrong, why }));
 
-  // Chapter weights for the plan: pages in the notes × importance (Quiz 1 was Ch3 sharpening + Ch4)
+  // Chapter weights for the plan: pages in the notes × importance. Midterm = Ch1–3 (to smoothing), Quiz 1 = Ch3 sharpening + Ch4 to p.123;
+  // Ch5, Ch6 and the end of Ch4 were never examined yet, so they get a bit more weight.
   const CHAPTERS = [
     { ch: 1, pages: [6, 21], w: 0.6, title: "Introduction" },
     { ch: 2, pages: [22, 44], w: 0.9, title: "Digital Image Fundamentals" },
     { ch: 3, pages: [45, 92], w: 1.3, title: "Intensity Transformations & Spatial Filtering" },
     { ch: 4, pages: [93, 141], w: 1.6, title: "Filtering in the Frequency Domain" },
-    { ch: 5, pages: [142, 179], w: 1.3, title: "Image Restoration" },
-    { ch: 6, pages: [180, 201], w: 1.0, title: "Image Segmentation" }
+    { ch: 5, pages: [142, 179], w: 1.45, title: "Image Restoration" },
+    { ch: 6, pages: [180, 201], w: 1.3, title: "Image Segmentation" }
   ];
 
   const T = {
@@ -123,8 +124,8 @@
           ${tile("mistakes", "fa-book-medical", "كراسة الغلطات", mist ? `${mist} محتاج مراجعة` : "مفيش غلطات لسه")}
           ${tile("flash", "fa-layer-group", "فلاش كاردز", due ? `${due} كارت النهاردة` : "خلصت كروت النهاردة ✅")}
           ${tile("traps", "fa-triangle-exclamation", "امسك الفخ", `${TRAPS.length} فخ من المذكرة`)}
-          ${tile("sim", "fa-stopwatch", "محاكاة الكويز", "15 سؤال في 10 دقايق")}
-          ${tile("recall", "fa-inbox", "إيه اللي جه في الميد؟", "ساعدنا نقوّي التوقعات")}
+          ${tile("sim", "fa-stopwatch", "محاكاة الامتحان", "زي الميد أو Quiz 1 بالوقت")}
+          <button type="button" class="st-tile" onclick="DIPApp.startRealMidterm('timed')"><i class="fa-solid fa-file-circle-check"></i><b>الميدترم الحقيقي</b><small>20 سؤال بتوع د. الموجي، محلولين</small></button>
         </div>
         <div id="st-stage" class="st-stage" ${this.view ? "" : "hidden"}></div>
       </div>`;
@@ -150,7 +151,7 @@
         this.simTimer = setInterval(() => this.tick(), 1000);
       }
       st.hidden = false;
-      st.innerHTML = ({ plan: () => this.planHTML(), mistakes: () => this.mistakesHTML(), flash: () => this.flashHTML(), traps: () => this.trapsHTML(), sim: () => this.simHTML(), recall: () => this.recallHTML() }[this.view] || (() => ""))();
+      st.innerHTML = ({ plan: () => this.planHTML(), mistakes: () => this.mistakesHTML(), flash: () => this.flashHTML(), traps: () => this.trapsHTML(), sim: () => this.simHTML(), recall: () => this.simHTML() }[this.view] || (() => ""))();
       tex(st);
     },
     refreshTiles() { const hub = document.getElementById("st-hub"); if (!hub) return; const v = this.view; const tmp = document.createElement("div"); tmp.innerHTML = this.hubHTML(); hub.querySelector(".st-tiles").innerHTML = tmp.querySelector(".st-tiles").innerHTML; this.view = v; },
@@ -232,7 +233,7 @@
           <ol>${days.map((x) => `<li class="${x.t === t ? "today" : ""} ${s.done[x.t] ? "done" : ""} k-${x.kind}">
             <label><input type="checkbox" ${s.done[x.t] ? "checked" : ""} onchange="DIPStudy.toggleDay(${x.t})"> <span class="st-date">${fmtD(x.t)}</span> <span>${esc(x.text)}</span></label></li>`).join("")}</ol>
         </details>
-        <p class="st-note">الترتيب بيبدأ بشابتر 4 لأن 10 من 15 سؤال في Quiz 1 كانوا منه، والأيام الأخيرة مراجعة لأضعف شباترك حسب إجاباتك في المنصة.</p>` : ""}
+        <p class="st-note">الترتيب بيبدأ بشابتر 4، وشابتر 5 و 6 واخدين وقت أكتر شوية لأنهم ما اتسألوش لا في الميد ولا في Quiz 1. والأيام الأخيرة مراجعة لأضعف شباترك حسب إجاباتك في المنصة.</p>` : ""}
       </div>`;
     },
     setPlan(k, v) {
@@ -391,7 +392,10 @@
       this.simScope = scope;
       const pool = this.simPool(scope);
       let qs;
-      if (scope === "quiz1") {
+      if (scope === "mid") {
+        const take = (ch, n) => shuffle(pool.filter((q) => q.chapter === ch)).slice(0, n);
+        qs = shuffle(take(1, 5).concat(take(2, 5), take(3, 10)));
+      } else if (scope === "quiz1") {
         const c4 = shuffle(pool.filter((q) => q.chapter === 4)).slice(0, 10), c3 = shuffle(pool.filter((q) => q.chapter === 3)).slice(0, 5);
         qs = shuffle(c3.concat(c4));
         if (qs.length < 15) qs = qs.concat(shuffle(pool.filter((q) => !qs.includes(q))).slice(0, 15 - qs.length));
@@ -401,7 +405,8 @@
         Object.keys(per).forEach((ch) => { qs = qs.concat(shuffle(pool.filter((q) => q.chapter === Number(ch))).slice(0, per[ch])); });
         qs = shuffle(qs);
       }
-      this.sim = { qs, ans: qs.map(() => null), i: 0, end: Date.now() + 10 * 60000, done: false, scope };
+      const dur = (scope === "mid" ? 30 : 10) * 60000;
+      this.sim = { qs, ans: qs.map(() => null), i: 0, end: Date.now() + dur, dur, done: false, scope };
       if (this.simTimer) clearInterval(this.simTimer);
       this.simTimer = setInterval(() => this.tick(), 1000);
       this.renderView();
@@ -416,9 +421,10 @@
     },
     simHTML() {
       const s = this.sim;
-      if (!s) return `<div class="st-panel"><p>15 سؤال اختياري، 10 دقايق، من غير ما تشوف الإجابة لحد الآخر. الأسئلة كلها 🔮 متوقعة من المنصة (مش أسئلة الدكتور الحقيقية ولا أسئلة الدكتور القديم)، ومختلفة كل مرة. شكل الفاينل الحقيقي مش معروف، فدي تدريب على أسلوب Quiz 1.</p>
+      if (!s) return `<div class="st-panel"><p>امتحان بوقت، ومن غير ما تشوف الإجابة لحد الآخر. الأسئلة كلها 🔮 متوقعة من المنصة (مش أسئلة الدكتور الحقيقية ولا أسئلة الدكتور القديم)، ومختلفة كل مرة. شكل الفاينل الحقيقي مش معروف، فدي تدريب على أسلوب الميد و Quiz 1. الأسئلة الحقيقية نفسها موجودة في مركز الاختبارات.</p>
         <div class="btn-row"><button type="button" class="btn-primary" onclick="DIPStudy.startSim('final')"><i class="fa-solid fa-play"></i> محاكاة الفاينل (الـ 6 شباتر)</button>
-        <button type="button" class="btn-secondary" onclick="DIPStudy.startSim('quiz1')">بنفس توزيع Quiz 1 (5 Sharpening + 10 شابتر 4)</button></div>
+        <button type="button" class="btn-secondary" onclick="DIPStudy.startSim('quiz1')">بنفس توزيع Quiz 1 (5 Sharpening + 10 شابتر 4)</button>
+        <button type="button" class="btn-secondary" onclick="DIPStudy.startSim('mid')">بنفس شكل الميد (20 سؤال في 30 دقيقة: 5 + 5 + 10 من Ch1–3)</button></div>
         ${this.simHistoryHTML()}</div>`;
       if (s.done) return this.simResultHTML();
       const q = s.qs[s.i];
@@ -437,7 +443,7 @@
     simGo(i) { if (!this.sim || i < 0 || i >= this.sim.qs.length) return; this.sim.i = i; this.renderView(); this.tick(); },
     finishSim(timeout) {
       const s = this.sim; if (!s || s.done) return;
-      s.done = true; s.timeout = timeout; s.used = Math.min(600, Math.round((Date.now() - (s.end - 600000)) / 1000));
+      s.done = true; s.timeout = timeout; s.used = Math.min((s.dur || 600000) / 1000, Math.round((Date.now() - (s.end - (s.dur || 600000))) / 1000));
       if (this.simTimer) { clearInterval(this.simTimer); this.simTimer = null; }
       s.score = s.qs.filter((q, k) => s.ans[k] === q.answer).length;
       // Feed the mistakes notebook and the app's answer history
@@ -468,7 +474,7 @@
     },
     simHistoryHTML() {
       const h = load(K.sim, []); if (!h.length) return "";
-      return `<h4 class="l456-h4">آخر محاولاتك</h4><div class="st-hist">${h.slice(-8).reverse().map((x) => `<span class="badge ${x.score / x.n >= 0.8 ? "badge-emerald" : x.score / x.n >= 0.6 ? "badge-amber" : "badge-muted"}">${x.score}/${x.n} • ${x.scope === "quiz1" ? "Quiz 1" : "فاينل"} • ${new Date(x.t).toLocaleDateString("ar-EG", { day: "numeric", month: "short" })}</span>`).join("")}</div>`;
+      return `<h4 class="l456-h4">آخر محاولاتك</h4><div class="st-hist">${h.slice(-8).reverse().map((x) => `<span class="badge ${x.score / x.n >= 0.8 ? "badge-emerald" : x.score / x.n >= 0.6 ? "badge-amber" : "badge-muted"}">${x.score}/${x.n} • ${x.scope === "quiz1" ? "Quiz 1" : x.scope === "mid" ? "ميد" : "فاينل"} • ${new Date(x.t).toLocaleDateString("ar-EG", { day: "numeric", month: "short" })}</span>`).join("")}</div>`;
     },
 
     // ============================================================ midterm recall box

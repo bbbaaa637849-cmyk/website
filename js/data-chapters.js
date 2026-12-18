@@ -942,7 +942,7 @@ window.DIP_CHAPTERS.push({
  ],
  "icon": "fa-screwdriver-wrench",
  "color": "#ec4899",
- "badge": "ما اتسألش في Quiz 1 — Noise PDFs, Mean & Order-Statistic, Adaptive, Inverse vs Wiener",
+ "badge": "ما اتسألش لا في الميد ولا في Quiz 1 — Noise PDFs, Mean & Order-Statistic, Adaptive, Inverse vs Wiener",
  "overviewAr": "الشابتر بيشرح نموذج التدهور $g=h\\star f+\\eta$ و $G=HF+N$، نماذج الضوضاء الست (Gaussian, Rayleigh, Erlang, Exponential, Uniform, Salt-and-pepper) والضوضاء الدورية، فلاتر الـ Mean الأربعة، فلاتر الـ Order-statistic، الفلترين التكيفيين (Adaptive local و Adaptive median)، الـ Notch للضوضاء الدورية، تقدير دالة التدهور بـ 3 طرق، والـ Inverse filtering والـ Wiener filtering. ⚠️ الـ Reconstruction from projections (CT) و Constrained least squares مش في المذكرة.",
  "overviewEn": "Degradation model, six noise PDFs and periodic noise, mean filters, order-statistic filters, adaptive local and adaptive median filters, notch filtering for periodic noise, estimating the degradation function, inverse filtering and Wiener filtering (pp. 142–179). Reconstruction from projections and constrained least squares are not in the notes.",
  "cheatSheet": {
@@ -1292,7 +1292,7 @@ window.DIP_CHAPTERS.push({
  ],
  "icon": "fa-object-ungroup",
  "color": "#10b981",
- "badge": "ما اتسألش في Quiz 1 — Point/Line/Edge, Sobel/Prewitt/Roberts, Canny, Thresholding, Region growing",
+ "badge": "ما اتسألش لا في الميد ولا في Quiz 1 — Point/Line/Edge, Sobel/Prewitt/Roberts, Canny, Thresholding, Region growing",
  "overviewAr": "الشابتر بيبدأ بالتعريف الرسمي والشروط الخمسة، بعدين التصنيف (Discontinuity vs Similarity)، كشف النقط بالـ Laplacian، كشف الخطوط بأربع Masks، كشف الحواف بالـ Gradient (Roberts, Prewitt, Sobel) و Canny بخطواته الخمسة، الـ Thresholding (Global والخوارزمية التكرارية، و Variable)، الـ Region growing والـ Split & merge، والـ Watershed. ⚠️ Otsu مذكور بالاسم بس، ومفيش LoG/Marr-Hildreth ولا Hough.",
  "overviewEn": "Formal definition (five conditions), discontinuity vs similarity, point detection (Laplacian masks), line detection (four masks), gradient edge detectors (Roberts, Prewitt, Sobel) and Canny, global/iterative and variable thresholding, region growing, split-and-merge and watershed (pp. 180–201). Otsu is named only; LoG/Marr–Hildreth and Hough are not in the notes.",
  "cheatSheet": {

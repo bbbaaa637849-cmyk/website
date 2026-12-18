@@ -46,7 +46,7 @@
         <div class="warn">🔮 <b>أسئلة متوقعة من المنصة — مش من الدكتور.</b> اتعملت من مذكرة د. الموجي وبنفس أسلوب Quiz 1، وكل سؤال معاه رقم الصفحة. الأسئلة الحقيقية الوحيدة هي Quiz 1.</div>`;
     },
     mcqHTML(q, n) {
-      return `<div class="q"><div class="qh">Q${n} • Ch.${q.chapter} • p.${q.page}${q.source === "real_quiz" ? " • ✅ Quiz 1 (real)" : ""}</div>
+      return `<div class="q"><div class="qh">Q${n} • Ch.${q.chapter} • p.${q.page}${q.source === "real_quiz" ? " • ✅ Quiz 1 (real)" : q.source === "real_midterm" ? " • ✅ Midterm (real)" : ""}</div>
         <div class="stem">${esc(q.qEn)}</div>${q.qAr ? `<div class="ar">${esc(q.qAr)}</div>` : ""}
         <ol class="opts">${q.optionsEn.map(o => `<li>${esc(o)}</li>`).join("")}</ol></div>`;
     },
@@ -106,7 +106,7 @@
       this.open(this.buildHTML(es.map(e => ({ k: "e", e })), title || "Essay questions"));
     },
     chapterItems(ch) {
-      const qs = (window.DIP_QUESTIONS || []).filter(q => Number(q.chapter) === Number(ch) && q.source !== "past_exam" && q.source !== "real_quiz");
+      const qs = (window.DIP_QUESTIONS || []).filter(q => Number(q.chapter) === Number(ch) && q.source !== "past_exam" && q.source !== "real_quiz" && q.source !== "real_midterm");
       const es = (window.DIP_ESSAYS || []).filter(e => Number(e.chapter) === Number(ch));
       const order = { Critical: 0, High: 1, Medium: 2 };
       es.sort((a, b) => (order[a.priority] ?? 3) - (order[b.priority] ?? 3));
@@ -122,6 +122,12 @@
       const qs = (window.DIP_QUESTIONS || []).filter(q => q.source === "real_quiz");
       const html = this.buildHTML(qs.map(q => ({ k: "m", q })), "Quiz 1 — Model 1 (الحقيقي)", "✅ الأسئلة الحقيقية الوحيدة من د. الموجي")
         .replace(/<div class="warn">[\s\S]*?<\/div>/, '<div class="warn">✅ دي أسئلة د. الموجي الحقيقية (Quiz 1 — Model 1، 2 Dec 2026).</div>');
+      this.open(html);
+    },
+    printRealMidterm() {
+      const qs = (window.DIP_QUESTIONS || []).filter(q => q.source === "real_midterm");
+      const html = this.buildHTML(qs.map(q => ({ k: "m", q })), "Midterm Exam — Model 1 (الحقيقي)", "✅ امتحان الميدترم الحقيقي من د. الموجي — 20 سؤال × 0.5")
+        .replace(/<div class="warn">[\s\S]*?<\/div>/, '<div class="warn">✅ دي أسئلة د. الموجي الحقيقية (Midterm — Model 1، 19 Nov 2026، 30 دقيقة).</div>');
       this.open(html);
     }
   };

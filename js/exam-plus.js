@@ -48,7 +48,8 @@
       if (!chs) return app._origFilter(chFilter, category, count, kw);
       let pool = (window.DIP_QUESTIONS || []).filter(q => chs.includes(Number(q.chapter)));
       if (!app.includeOldArchive && category !== "past_exam") pool = pool.filter(q => !app.isPastExam(q));
-      if (category === "real_quiz") return pool.filter(q => app.isRealQuiz(q)).slice(0, 15);
+      if (category === "real_quiz") return pool.filter(q => q.source === "real_quiz").slice(0, 15);
+      if (category === "real_midterm") return (window.DIP_QUESTIONS || []).filter(q => app.isRealMidterm(q));
       if (category === "past_exam") pool = pool.filter(q => q.source === "past_exam");
       else if (category && category !== "all" && category !== "Steps") pool = pool.filter(q => q.category === category);
       if (kw) {
@@ -340,6 +341,7 @@
       const raw = this.normalizeDigits(text || "");
       const q = raw.toLowerCase();
       if (!opts.force && !window.DIPBrain.wantsQuiz(raw)) return null;
+      if (/(ميد|midterm|mid term)/.test(q) && /(حقيقي|حقيقيه|حقيقية|نفسه|اللي جه|الي جه|جه في|امتحان الميد|اسئلة الميد|أسئلة الميد|اسئله الميد|ورقة|real)/.test(q)) return { real: true, which: "mid" };
       if (/(حقيقي|الكويز الحقيقي|كويز ?1(?!\d)|quiz ?1(?!\d)|الكويز الأول|الكويز الاول|أسئلة الدكتور نفسه|اسئلة الدكتور نفسه|real quiz)/.test(q)) return { real: true };
 
       let type = "mcq";
@@ -395,7 +397,7 @@
     handleChatRequest(text, opts = {}) {
       const r = this.parseRequest(text, opts);
       if (!r) return null;
-      if (r.real) return null; // the original agent already handles the real Quiz 1
+      if (r.real) return null; // the original agent already handles the real Quiz 1 and the real midterm
       const chs = chaptersOf(r.chapter);
       const label = chapterLabel(chs);
       const items = [];
@@ -416,7 +418,7 @@
       let txt = `🎯 **جهزتلك كويز ${typeAr} — ${label} (${have} سؤال)**\n\n`;
       txt += r.category === "past_exam"
         ? `⚠️ دي أسئلة **دكتور السنة اللي فاتت** — للتمرين على مستوى الصعوبة بس، مش أسلوب د. الموجي.\n\n`
-        : `🔮 الأسئلة **متوقعة** من المنصة على مذكرة د. الموجي وبنفس أسلوب Quiz 1، وكل سؤال معاه رقم الصفحة. الحقيقي الوحيد هو الـ 15 سؤال بتوع Quiz 1 (اكتبلي "الكويز الحقيقي").\n\n`;
+        : `🔮 الأسئلة **متوقعة** من المنصة على مذكرة د. الموجي وبنفس أسلوب Quiz 1 والميدترم، وكل سؤال معاه رقم الصفحة. الحقيقي بس هو الـ 20 سؤال بتوع الميدترم (اكتبلي "الميد الحقيقي") والـ 15 بتوع Quiz 1 (اكتبلي "الكويز الحقيقي").\n\n`;
       if (have < want) txt += `ℹ️ البنك فيه ${have} سؤال بس مناسب لطلبك على ${label}. لو عاوز أكتر دوس **"ولّد أسئلة جديدة بالـ AI"** تحت (محتاج نت).\n\n`;
       txt += r.type === "mcq"
         ? `حل جوه الشات هنا: دوس على الاختيار وهتعرف فوراً صح ولا غلط مع الشرح. أو افتحه كامتحان كامل في **معمل الاختبار**.`
@@ -463,7 +465,7 @@
             return `<button type="button" class="iq-opt ${cls}" ${done ? "disabled" : ""} onclick="DIPExamPlus.pick('${msg.id}',${i},${j})"><b>${String.fromCharCode(65 + j)}</b><span dir="ltr">${esc(o)}</span></button>`;
           }).join("");
           return `<div class="iq-item" id="iq-${msg.id}-${i}">
-              <div class="iq-q"><span class="iq-num">Q${i + 1}</span> <span class="badge badge-muted">Ch.${q.chapter} • صـ ${q.page}</span> ${q.source === "past_exam" ? '<span class="badge badge-danger">⚠️ دكتور قديم</span>' : q.source === "real_quiz" ? '<span class="badge badge-real">✅ Quiz 1</span>' : ""}</div>
+              <div class="iq-q"><span class="iq-num">Q${i + 1}</span> <span class="badge badge-muted">Ch.${q.chapter} • صـ ${q.page}</span> ${q.source === "past_exam" ? '<span class="badge badge-danger">⚠️ دكتور قديم</span>' : q.source === "real_quiz" ? '<span class="badge badge-real">✅ Quiz 1</span>' : q.source === "real_midterm" ? '<span class="badge badge-real">✅ الميدترم</span>' : ""}</div>
               <div class="iq-stem" dir="ltr">${esc(q.qEn)}</div>
               <div class="iq-ar" dir="rtl">${esc(q.qAr || "")}</div>
               <div class="iq-opts">${opts}</div>
@@ -650,6 +652,7 @@
         const type = document.getElementById("quiz-type-select")?.value || "mcq";
         if (type === "essay") { const es = X.pickEssays(ch, cnt); return X.startEssayExam(es, `امتحان مقالي — ${chapterLabel(chaptersOf(ch)) || ch} (${es.length} سؤال)`, { timed: mode === "timed" }); }
         if (cat === "real_quiz") return this.startRealQuiz1(mode);
+        if (cat === "real_midterm") return this.startRealMidterm(mode);
         const qs = X.pickMCQ(ch, cat, cnt);
         const catText = { past_exam: "⚠️ أرشيف دكتور السنة الماضية", theory: "نظري", math: "مسائل وقوانين", tf: "صح وغلط" }[cat] || "شامل";
         this.startQuizSession(qs, `اختبار ${chapterLabel(chaptersOf(ch)) || "أرشيف"} (${catText} — ${qs.length} سؤال)`, mode);
@@ -660,7 +663,7 @@
         if (!raw) return this.launchCustomQuizFromDropdowns();
         const r = X.parseRequest(raw + " اسئلة", { force: true });
         const mode = document.getElementById("quiz-mode-select")?.value || "practice";
-        if (r && r.real) return this.startRealQuiz1(mode);
+        if (r && r.real) return r.which === "mid" ? this.startRealMidterm(mode) : this.startRealQuiz1(mode);
         if (!r) return this.launchCustomQuizFromDropdowns();
         if (r.type === "essay" || r.type === "both") {
           const es = X.pickEssays(r.chapter, r.count, { prio: r.prio, kw: r.kw });
@@ -672,6 +675,7 @@
       app.launchCustomQuizFromAgent = function (cfg) {
         cfg = cfg || {};
         if (cfg.category === "real_quiz") return this.startRealQuiz1("practice");
+        if (cfg.category === "real_midterm") return this.startRealMidterm("practice");
         this.switchTab("exams");
         if (cfg.type === "essay") { const es = X.pickEssays(cfg.chapter, cfg.count); return X.startEssayExam(es, `امتحان مقالي من الشات (${es.length} سؤال)`); }
         const qs = X.pickMCQ(cfg.chapter, cfg.category, cfg.count, cfg.topicKeyword);

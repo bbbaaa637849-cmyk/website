@@ -6,44 +6,124 @@
 window.DIP_PROFESSOR_DNA = {
  "professor": "Prof. Dr. Mohammed Elmogy",
  "course": "DIP — 2nd year SE & MI, Mansoura FCI 2026/27",
- "evidence": "DIP Quiz 1 – Model 1 (15 MCQ, solved)",
+ "evidence": "Midterm Exam – Model 1 (Nov 19, 2026: 20 MCQ × 0.5 في 30 دقيقة) + Quiz 1 – Model 1 (Dec 2, 2026: 15 MCQ في 10 دقايق) — 35 سؤال حقيقي محلولين",
  "coverage": [
   {
-   "labelAr": "شابتر 3 (Sharpening)",
-   "share": "≈ 1/3 (5 من 15)"
+   "labelAr": "الميدترم — شابتر 1 (مقدمة)",
+   "share": "5 من 20 (Q3, Q6, Q7, Q12, Q19)"
   },
   {
-   "labelAr": "شابتر 4 لحد الـ Lowpass filters (ص 93–123)",
-   "share": "≈ 2/3 (10 من 15: Q1, Q2, Q4, Q6, Q7, Q8, Q9, Q11, Q13, Q15)"
+   "labelAr": "الميدترم — شابتر 2 (أساسيات)",
+   "share": "5 من 20 (Q5, Q8, Q10, Q11, Q16)"
+  },
+  {
+   "labelAr": "الميدترم — شابتر 3 لحد الـ Smoothing (ص 45–73)",
+   "share": "10 من 20"
+  },
+  {
+   "labelAr": "Quiz 1 — شابتر 3 Sharpening (ص 75–89)",
+   "share": "5 من 15"
+  },
+  {
+   "labelAr": "Quiz 1 — شابتر 4 لحد الـ Lowpass (ص 93–123)",
+   "share": "10 من 15"
+  },
+  {
+   "labelAr": "لسه ما اتسألش خالص",
+   "share": "Ch4 من ص 124 (Highpass/Band/Notch) + Ch5 + Ch6"
   }
  ],
  "traits": [
   {
-   "titleAr": "بيقتبس من المذكرة حرفياً",
-   "detailAr": "صيغة السؤال بتكون جملة أو Caption من المذكرة تقريباً بنفس الكلام. اقرا الـ Captions والجمل التعريفية بالنص."
+   "titleAr": "كل امتحان بيكمّل من مكان ما اللي قبله وقف",
+   "detailAr": "الميد غطّى Ch1 و Ch2 و Ch3 لحد الـ Box/Gaussian (ص 73)، و Quiz 1 بدأ من الـ Sharpening (ص 75) لحد الـ Lowpass (ص 123). **ولا سؤال اتكرر** بين الاتنين. يعني الجزء اللي لسه ما اتسألش (Ch4 من ص 124، Ch5، Ch6) هو الأقرب يتقل في الفاينل."
+  },
+  {
+   "titleAr": "بيقتبس الجملة أو الـ Caption بالحرف",
+   "detailAr": "17 من 20 في الميد صيغتهم جملة من المذكرة تقريباً بنصها (زي Q5 صـ 22، Q8 صـ 42، Q13 صـ 64)، وسؤالين كاملين من Captions (Fig. 1.3 في Q6، و Fig. 3.28 في Q15). نفس اللي حصل في Quiz 1."
+  },
+  {
+   "titleAr": "بيسأل من السلايدز كمان، مش المذكرة بس",
+   "detailAr": "3 أسئلة في الميد مش في المذكرة: Q2 (Point processing «without any knowledge of its surroundings» — سلايد 7 محاضرة 4)، Q4 (مثال الـ 3×3 average **بنفس أرقام** سلايد 31 والناتج 4.3)، و Q14 (Image subtraction — سلايد 64). ذاكر الجمل والأمثلة المحلولة في السلايدز."
+  },
+  {
+   "titleAr": "المسائل = مثال محلول من السلايدز أو المذكرة بأرقامه",
+   "detailAr": "المسألة الوحيدة في الميد (Q4) كانت مثال السلايد نفسه. و Q20 (لفّ الـ kernel 180°) تطبيق مباشر. اتوقع إن أمثلة Ch4–6 المحلولة في السلايدز تيجي بنفس الأرقام."
+  },
+  {
+   "titleAr": "الاختيارات الغلط جاية من نفس الصفحة",
+   "detailAr": "الـ Distractors عنده: (1) باقي التقسيمة في نفس الجملة (Q2 Neighborhood/Transform، Q5 المثال الـ reflected)، (2) Captions صور جنبها (Q6: Gamma و UV و Visible)، (3) نفس الرموز بعلاقة غلط ($L=2k$, $k^2$, $\\log_2 k$ في Q11؛ $n_k/(L-1)$ في Q18؛ مكان $1/MN$ في Quiz 1 Q15)، (4) تحويل ناقص (Q20: قلب رأسي بس/أفقي بس/Transpose)، (5) العنصر اللي جنبه في الترتيب (Q19: X-rays جنب Gamma)."
   },
   {
    "titleAr": "بيسأل في نفس المفهوم مرتين",
-   "detailAr": "الـ Polar form للأعداد المركبة جه في Q4 و Q13، والـ Laplacian جه في Q5 و Q12. المفهوم المهم بيتسأل بشكلين."
+   "detailAr": "Quiz 1: الـ Polar form (Q4 و Q13) والـ Laplacian (Q5 و Q12). الميد: الـ kernel origin والـ rotation (Q15 و Q20 من صـ 65–67). المفهوم المهم بيتسأل بشكلين."
   },
   {
-   "titleAr": "الـ Distractors معادلات قريبة جداً من الصح",
-   "detailAr": "زي مكان الـ 1/MN في الـ DFT (Q15) و P = 2M (Q7). احفظ المعادلة بالظبط مش بالتقريب."
+   "titleAr": "سؤال مركّب: حاجتين في اختيار واحد",
+   "detailAr": "الميزة + العيب (Q9)، التعريف + المجموع (Q18). لازم تعرف الحتتين عشان تختار صح، فاحفظ الـ «advantage / disadvantage» و«و إيه قيمته» لكل مفهوم."
   },
   {
-   "titleAr": "بيحب القوائم المرقمة والخطوات",
-   "detailAr": "Q7 و Q9 جم من لستة الـ 8 خطوات بتاعة الفلترة في المجال الترددي (ص 112)."
+   "titleAr": "بيحب القوائم المرقمة والتقسيمات",
+   "detailAr": "Q7 من الميد جه من تقسيمة Fig. 1.7 (outputs = images vs attributes)، و Quiz 1 Q7 و Q9 جم من لستة الـ 8 خطوات (ص 112)."
   },
   {
-   "titleAr": "بيحب الحالات الخاصة",
-   "detailAr": "زي D(u,v) للمركز (P/2, Q/2) في Q2، وإمتى فلتر بيرجع لفلتر تاني (Q=0 / Q=−1 في الـ Contraharmonic)."
-  },
-  {
-   "titleAr": "المصدر الوحيد هو مذكرته",
-   "detailAr": "أي موضوع مش في المذكرة (زي Homomorphic أو معادلات Otsu) مش متوقع ييجي."
+   "titleAr": "المصدر: المذكرة + السلايدز",
+   "detailAr": "المواضيع اللي مش في الاتنين (Homomorphic، معادلات Otsu، Hough، LoG) مش متوقع تيجي. الجمل اللي في السلايدز ومش في المذكرة شوفها في «قايمة السلايدز» تحت."
   }
  ],
- "noteAr": "شباتر 5 و 6 ما اتسألش فيهم في Quiz 1، فتقييم أهميتهم مبني على طريقة سؤاله مش على أسئلة فعلية من الشباترين دول.",
+ "slideWatch": [
+  {
+   "ch": 4,
+   "ref": "محاضرة 6 سلايد 5",
+   "pointAr": "Forward transform: spatial → frequency، و Inverse: frequency → spatial. ومميزات الـ frequency domain: «Perform impossible tasks to other ways, perform tasks more quickly, perform low/high pass filtering with a great degree of precision»."
+  },
+  {
+   "ch": 4,
+   "ref": "محاضرة 6 سلايد 8",
+   "pointAr": "«Four classes of Fourier transform» حسب مقياسين (continuous/discrete × periodic/aperiodic): Fourier Transform (continuous + aperiodic)، Fourier Series (continuous + periodic)، DTFT (discrete + aperiodic)، DFT (discrete + periodic). والاتنين (Series/Transform) بيترجعوا «with no loss of information»."
+  },
+  {
+   "ch": 4,
+   "ref": "محاضرة 6 سلايد 25",
+   "pointAr": "«Translation has no effect on the magnitude (spectrum) of F(u,v)»."
+  },
+  {
+   "ch": 4,
+   "ref": "محاضرة 6 سلايد 30",
+   "pointAr": "Separability: الـ 2-D DFT = تطبيق 1-D DFT مرتين ورا بعض: N-point DFT لكل صف، وبعدين M-point DFT لكل عمود."
+  },
+  {
+   "ch": 4,
+   "ref": "محاضرة 7 سلايد 6–7",
+   "pointAr": "Padding: لو $f$ حجمها $A\\times B$ و $h$ حجمها $C\\times D$: $P \\ge A+C-1$ و $Q \\ge B+D-1$. ولو الاتنين نفس الحجم $M\\times N$ السلايد بيكتب على طول $P=2M$ و $Q=2N$ (نفس Quiz 1 Q7)."
+  },
+  {
+   "ch": 4,
+   "ref": "محاضرة 7 سلايد 12 و 25",
+   "pointAr": "Ideal «very sharp»، Gaussian «very smooth»، Butterworth في النص. BLPF: n=1 لا ringing ولا قيم سالبة، n=2 ringing خفيف، n=20 زي الـ ILPF، و«order 2 is a good compromise»."
+  },
+  {
+   "ch": 4,
+   "ref": "محاضرة 7 سلايد 43 و 46",
+   "pointAr": "High-boost لما $k>1$. والفلاتر نوعين: بتشتغل على المستطيل الترددي كله (ILPF, GLPF…) أو على bands/مناطق صغيرة (Band و Notch)."
+  },
+  {
+   "ch": 5,
+   "ref": "محاضرة 9 سلايد 5",
+   "pointAr": "Enhancement «subjective» و Restoration «objective». مثال السلايد: Contrast stretching = enhancement، وإزالة الـ blur بـ deblurring function = restoration."
+  },
+  {
+   "ch": 5,
+   "ref": "محاضرة 9 سلايد 49–58",
+   "pointAr": "أمثلة السلايدز المحلولة: Median على salt & pepper لـ 3 passes ورا بعض، أمثلة Max و Min، Alpha-trimmed بـ d=6 (بيشيل d/2 أقل قيم و d/2 أعلى قيم)، و Contraharmonic بـ Q=1.5 و Q=−1.5 على pepper و salt."
+  },
+  {
+   "ch": 6,
+   "ref": "محاضرة 10 سلايد 36",
+   "pointAr": "Thresholding: الـ histogram فيه قمتين (two peaks) — P1 للـ object و P2 للـ background — والـ threshold بينهم."
+  }
+ ],
+ "noteAr": "الميدترم و Quiz 1 ما اتسألش فيهم ولا سؤال من Ch4 بعد ص 123 ولا من Ch5 ولا Ch6، فتقييم أهمية الأجزاء دي مبني على طريقة سؤاله (35 سؤال حقيقي) مش على أسئلة فعلية منها.",
  "weightRule": "90% الدكتور الحالي — 10% بس من الدكتور القديم كمرجع عام لمستوى الصعوبة. ممنوع الخلط بين الأسلوبين."
 };
 

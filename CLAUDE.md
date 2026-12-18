@@ -9,6 +9,7 @@
 | Tier | Source | Location | Weight | Allowed use |
 |---|---|---|---|---|
 | PRIMARY (content) | New professor's lecture notes: "Digital Image Processing — Lecture Notes, FCI Mansoura 2026/2027" (204 scanned pages, 6 chapters) | `Digital Image Processing_HD (1).pdf` | part of the 90% | The only syllabus. Every answer, explanation and prediction must be traceable to a page here. |
+| PRIMARY (style) | New professor's MIDTERM, Model 1 (20 MCQ × 0.5, 30 min, 19 Nov 2026, Ch1–3 up to smoothing) — photos of the paper, solved on the site | `js/data-midterm-real.js` (`source:"real_midterm"`) | part of the 90% | Real questions. Q2, Q4, Q14 come from the lecture SLIDES (`materials/lectures/DIP_L03/L04`), not the notes. |
 | PRIMARY (style) | New professor's Quiz 1, Model 1 (15 MCQs, Prof. Dr. Mohammed Elmogy, DIP 2nd SE & MI, 2 Dec 2026) | `DIP Quiz 1 - Model (1) Solved.pdf` | part of the 90% | The only evidence of how he writes questions. Predictions are reverse-engineered from these 15 questions against the notes. |
 | SECONDARY | Previous year's professor (different course code: "Selected-1 IT321P", 3rd-year IT) | `السنين الماضيه/` (`بنك اسئله.pdf` + 7 exam photos `*.jpg`) | 10% max | General difficulty level and topic sanity check only. Never as a template for wording, format, or "likely questions". |
 
@@ -16,7 +17,7 @@ Rules:
 1. Never present an old-professor question as a prediction for the new professor.
 2. Any ranking/scoring of predicted topics: new-professor evidence ≥ 90% of the weight; old-professor frequency may add ≤ 10% as a tie-breaker.
 3. Anything derived from old data must stay tagged (`source: "past_exam"`) and be shown with a visible "previous-year professor" label in the UI.
-4. The new professor's midterm exam is not available. Do not invent it; style claims must cite quiz question numbers.
+4. The midterm (Model 1) is now available (added 2026-12-18). Style claims must cite midterm or Quiz 1 question numbers. The slides (Dr. Nehal Sakr's, which Elmogy teaches from) are a proven secondary question source: 3/20 midterm questions are slide-only.
 5. The explanations in the solved-quiz PDF were added by whoever solved it (Chromium-generated PDF). Treat the 15 questions + answer key as the professor's; treat the "Reason" text as unverified.
 
 ## 2. New professor's notes — structure (printed page numbers; PDF page = printed + 1)
@@ -31,7 +32,11 @@ Rules:
 
 The notes are scanned images with no text layer. OCR text is fine for prose; equations come out garbled, so check formulas against the rendered page image.
 
-## 3. What Quiz 1 tells us about the new professor (reverse-engineered)
+## 3. What the midterm + Quiz 1 tell us about the new professor (reverse-engineered)
+
+Midterm (Model 1, 19 Nov 2026): Ch1 = Q3, Q6, Q7, Q12, Q19; Ch2 = Q5, Q8, Q10, Q11, Q16; Ch3 (pp. 45–73, up to box/Gaussian) = the other 10. No overlap with Quiz 1, which started at sharpening (p. 75): each test continues where the previous one stopped, so Ch4 after p.123, Ch5 and Ch6 are still untested. 17/20 stems are note sentences or captions (Fig. 1.3 → Q6, Fig. 3.28 → Q15); Q4 is the slide L04 s31 worked example with the same numbers (answer 4.3). Distractors come from the same page: the other items of the same classification, neighbouring captions, same symbols with a wrong relation (L = 2k, k², log₂k), partial transformations (flip vs 180° rotation). Compound options (advantage + disadvantage, definition + sum). Full list in `DIP_PROFESSOR_DNA` (js/data-essays.js), incl. `slideWatch` = slide-only points for Ch4–6.
+
+Quiz 1:
 
 - Format: 15 MCQ × 0.33 marks, 4 options, 10 minutes.
 - Coverage: Ch3 §3.5 sharpening (Q3, Q5, Q10, Q12, Q14) + Ch4 up to lowpass filters (Q1, Q2, Q4, Q6, Q7, Q8, Q9, Q11, Q13, Q15). Ratio ≈ 1/3 Ch3, 2/3 Ch4.

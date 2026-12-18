@@ -146,6 +146,7 @@ body.save-data * { animation: none !important; transition: none !important; }
 .pack-btns a { flex: 1 1 130px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-decoration: none; font-size: 0.9rem; }
 .pack-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 8px; }
 .pack-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border-glass); color: var(--text-primary); text-decoration: none; }
+button.pack-row { width: 100%; background: transparent; font: inherit; text-align: start; cursor: pointer; }
 .pack-row:hover { border-color: rgba(var(--accent-rgb), 0.5); }
 .pack-row span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .pack-row i { color: var(--accent-text); }
@@ -292,3 +293,8 @@ body.save-data * { animation: none !important; transition: none !important; }
 .ct-key { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-glass); }
 [data-vid-note] { white-space: pre-line; }
 .app-installed .app-tab-btn { display: none !important; }
+
+/* Professor DNA: slide-only points (added with the real midterm, Dec 2026) */
+.dna-slides { margin: 10px 0; border: 1px dashed rgba(var(--accent-rgb), 0.45); border-radius: 10px; padding: 8px 10px; }
+.dna-slides summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+.dna-slides[open] summary { margin-bottom: 6px; }

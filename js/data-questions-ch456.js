@@ -1,6 +1,6 @@
 // Predicted MCQs for Chapters 4, 5 and 6 — built from Prof. Elmogy's lecture notes (pp. 93–201)
 // in the same style as his real Quiz 1 (stems lifted from note sentences/captions, near-miss formula distractors).
-// ⚠️ These are PREDICTIONS made by the platform, NOT the professor's questions. The only real ones are in data-quiz1-real.js.
+// ⚠️ These are PREDICTIONS made by the platform, NOT the professor's questions. The only real ones are in data-quiz1-real.js and data-midterm-real.js.
 // Every item cites the printed page of the notes. Built from predicted_essays_ch4/5/6.md (page-verified).
 (function () {
   const Q = [];

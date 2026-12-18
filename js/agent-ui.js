@@ -19,6 +19,7 @@
 
   const QUICK_PROMPTS = [
     { group: "📝 امتحني", items: [
+      { icon: "fa-solid fa-circle-check", label: "الميدترم الحقيقي بتاع د. الموجي (20 سؤال)", prompt: "عاوز اسئلة الميد الحقيقي" },
       { icon: "fa-solid fa-circle-check", label: "Quiz 1 الحقيقي بتاع د. الموجي (15 سؤال)", prompt: "عاوز اسئلة الكويز الحقيقي" },
       { icon: "fa-solid fa-book", label: "10 أسئلة شابتر 1 (نظري)", prompt: "اعملي 10 أسئلة من شابتر 1 على النظري فقط" },
       { icon: "fa-solid fa-calculator", label: "10 أسئلة شابتر 2 (مسائل)", prompt: "اعملي 10 أسئلة من شابتر 2 مسائل وقوانين" },

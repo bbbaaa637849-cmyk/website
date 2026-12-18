@@ -180,12 +180,12 @@ window.DIPSearch = (function () {
   function indexes() {
     if (idx) return idx;
     const pack = window.DIP_COURSE_PACK || [];
-    const quiz = window.DIP_REAL_QUIZ1 || [];
+    const quiz = (window.DIP_REAL_QUIZ1 || []).concat(window.DIP_REAL_MIDTERM || []);
     idx = {
       pack: buildIndex(pack.map(s => ({ ref: s, title: s.title, body: s.text }))),
       pages: buildIndex((window.DIP_TEXTBOOK_PAGES || []).map(p => ({ ref: p, title: "", body: p.text }))),
       quiz: buildIndex(quiz.map(q => ({ ref: q, title: q.qEn, body: `${q.qAr} ${q.expEn}` }))),
-      bank: buildIndex((window.DIP_QUESTIONS || []).filter(q => q.source !== "past_exam" && q.source !== "real_quiz")
+      bank: buildIndex((window.DIP_QUESTIONS || []).filter(q => q.source !== "past_exam" && q.source !== "real_quiz" && q.source !== "real_midterm")
         .map(q => ({ ref: q, title: q.qEn, body: `${q.qAr} ${q.expEn} ${q.topic || ""}` }))),
       essays: buildIndex((window.DIP_ESSAYS || []).map(e => ({ ref: e, title: e.question, body: e.modelAnswer.slice(0, 900) })))
     };
