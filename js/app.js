@@ -1551,7 +1551,7 @@ window.DIPApp = {
             <div class="rvp-num">${realTotal}</div>
             <div class="rvp-body">
               <strong>✅ أسئلة حقيقية من د. الموجي</strong>
-              <p>دول <b>الأسئلة الوحيدة</b> اللي جاية من الدكتور نفسه، ومحلولة: <b>الميدترم</b> (Model 1، ${midCount} سؤال: 5 من Ch1 و5 من Ch2 و10 من Ch3) و<b>Quiz 1</b> (${realCount} سؤال: Ch3 Sharpening + Ch4 لحد الـ Lowpass). 3 أسئلة في الميد جم من السلايدز مش المذكرة.</p>
+              <p>دول <b>الأسئلة الوحيدة</b> اللي جاية من الدكتور نفسه، ومحلولة: <b>الميدترم</b> (Model 1، ${midCount} سؤال: 5 من Ch1 و5 من Ch2 و10 من Ch3) و<b>Quiz 1</b> (${realCount} سؤال: Ch3 Sharpening + Ch4 لحد الـ Lowpass). 3 أسئلة في الميد جم من السلايدز مش المذكرة. ⚠️ ده <b><bdi dir="ltr">Model (1)</bdi></b> بس: الموديلات التانية كان فيها أسئلة مختلفة أو معكوسة، فافهم الفكرة وما تحفظش الإجابات.</p>
               <div class="rvp-btns">
                 <button class="btn-primary rvp-btn" onclick="DIPApp.startRealMidterm()"><i class="fa-solid fa-circle-check"></i> حل الميدترم (${midCount} سؤال)</button>
                 <button class="btn-primary rvp-btn" onclick="DIPApp.startRealQuiz1()"><i class="fa-solid fa-circle-check"></i> حل Quiz 1 (${realCount} سؤال)</button>

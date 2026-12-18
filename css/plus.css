@@ -298,3 +298,11 @@ button.pack-row { width: 100%; background: transparent; font: inherit; text-alig
 .dna-slides { margin: 10px 0; border: 1px dashed rgba(var(--accent-rgb), 0.45); border-radius: 10px; padding: 8px 10px; }
 .dna-slides summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
 .dna-slides[open] summary { margin-bottom: 6px; }
+
+/* One-time notice (js/announce.js) */
+.notice-box { max-width: 520px; }
+.notice-box h3 { margin: 0 0 10px; }
+.notice-box p { margin: 0 0 10px; line-height: 1.8; }
+.notice-warn { border: 1px solid rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.1); border-radius: 10px; padding: 10px 12px; line-height: 1.8; font-size: 0.93rem; }
+.notice-btns { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+.notice-btns button { flex: 1 1 140px; }
